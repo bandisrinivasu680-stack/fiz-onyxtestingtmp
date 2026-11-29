@@ -3,423 +3,719 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>FIZ-ONYX Admin Console</title>
+    <title>FIZ-ONYX Store V8</title>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
-        :root { --primary: #FF6600; --dark: #121418; --card: #1E2128; --text: #F4F6F8; --muted: #9AA0A6; --success: #28a745; --danger: #dc3545; }
+        :root { --primary: #FF6600; --bg: #F2F4F8; --text: #1A1A1A; --white: #FFFFFF; --success: #28a745; --danger: #dc3545; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body { font-family: 'Poppins', sans-serif; margin: 0; background: var(--dark); color: var(--text); padding-bottom: 80px; }
+        body { font-family: 'Poppins', sans-serif; margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; overflow-x: hidden; }
 
-        #toast {
-            visibility: hidden; min-width: 240px; max-width: 90vw; background: #FF6600; color: #fff;
-            text-align: center; border-radius: 50px; padding: 12px 20px; position: fixed;
-            z-index: 9999; left: 50%; bottom: 85px; transform: translateX(-50%);
-            font-size: 13px; font-weight: 600; box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+        #toast { 
+            visibility: hidden; min-width: 250px; max-width: 90vw; background-color: #222; color: #fff; 
+            text-align: center; border-radius: 50px; padding: 14px 20px; position: fixed; 
+            z-index: 9999; left: 50%; bottom: 100px; transform: translateX(-50%); 
+            font-size: 13px; box-shadow: 0 5px 20px rgba(0,0,0,0.25); 
         }
-        #toast.show { visibility: visible; }
+        #toast.show { visibility: visible; animation: fadein 0.4s, fadeout 0.4s 2.6s; }
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 100px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 100px; opacity: 1;} to {bottom: 0; opacity: 0;} }
 
-        /* LOGIN SCREEN */
-        #admin-login { position: fixed; inset: 0; background: var(--dark); display: flex; justify-content: center; align-items: center; padding: 20px; z-index: 5000; }
-        .login-box { background: var(--card); width: 100%; max-width: 350px; padding: 30px; border-radius: 22px; text-align: center; border: 1px solid #2d323e; }
-        .inp { width: 100%; padding: 12px 14px; background: #14161b; border: 1px solid #323846; color: #fff; border-radius: 12px; margin-bottom: 12px; font-family: inherit; font-size: 14px; outline: none; }
-        .inp:focus { border-color: var(--primary); }
-        .btn { width: 100%; padding: 13px; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-weight: 600; font-size: 15px; cursor: pointer; }
-        .btn:disabled { opacity: 0.6; }
+        #welcome-screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--white); z-index: 5000; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .wel-logo { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; margin-bottom: 20px; border: 4px solid var(--primary); animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 102, 0, 0.4); } 70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(255, 102, 0, 0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 102, 0, 0); } }
 
-        /* HEADER & TABS */
-        .topbar { background: var(--card); padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2a2f3a; position: sticky; top: 0; z-index: 100; }
-        .tabs { display: flex; background: var(--card); padding: 8px; gap: 6px; border-bottom: 1px solid #2a2f3a; overflow-x: auto; }
-        .tab { flex: 1; text-align: center; padding: 10px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
-        .tab.active { background: var(--primary); color: #fff; }
+        #auth-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 6000; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 15px; overflow-y: auto; }
+        .auth-card { width: 100%; max-width: 345px; background: white; padding: 26px; border-radius: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.08); text-align: center; }
+        .inp { width: 100%; padding: 12px 14px; border: 1px solid #e0e0e0; border-radius: 12px; margin-bottom: 10px; background: #fafafa; font-size: 14px; font-family: inherit; outline: none; }
+        .inp:focus { border-color: var(--primary); background: #fff; }
+        .btn-main { width: 100%; padding: 13px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 15px; box-shadow: 0 4px 15px rgba(255, 102, 0, 0.25); transition: 0.2s; }
+        .btn-main:active { transform: scale(0.98); }
+        .btn-main:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .fallback-alert { display: none; background: #fff3cd; color: #856404; border: 1px solid #ffeeba; padding: 10px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 14px; text-align: left; line-height: 1.4; }
+        .divider { display: flex; align-items: center; text-align: center; color: #aaa; font-size: 12px; margin: 14px 0; }
+        .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #eee; }
+        .divider:not(:empty)::before { margin-right: .75em; }
+        .divider:not(:empty)::after { margin-left: .75em; }
+        .google-wrap { display: flex; justify-content: center; margin-top: 4px; min-height: 44px; }
 
-        .section { display: none; padding: 16px; max-width: 600px; margin: 0 auto; }
-        .section.active { display: block; }
+        .navbar { background: var(--primary); padding: 15px; position: sticky; top: 0; z-index: 100; border-radius: 0 0 20px 20px; box-shadow: 0 5px 20px rgba(255, 102, 0, 0.2); }
+        .nav-head { display: flex; justify-content: space-between; align-items: center; color: white; margin-bottom: 15px; }
+        .logo-box { display: flex; align-items: center; gap: 10px; }
+        .head-logo { width: 35px; height: 35px; border-radius: 50%; border: 2px solid white; background: white; object-fit: cover; }
+        .search-inp { width: 100%; padding: 12px 40px 12px 15px; border-radius: 12px; border: none; background: white; color: #333; outline: none; font-weight: 500; box-shadow: 0 4px 10px rgba(0,0,0,0.1); font-family: inherit; }
+        .search-icon { position: absolute; right: 15px; top: 13px; color: #888; }
 
-        .panel-card { background: var(--card); border-radius: 18px; padding: 18px; margin-bottom: 16px; border: 1px solid #2a2f3a; }
-        .lbl { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; }
+        .banner-scroll { display: flex; overflow-x: auto; padding: 20px 15px 5px; gap: 15px; scrollbar-width: none; }
+        .banner-scroll::-webkit-scrollbar { display: none; }
+        .banner-card { min-width: 280px; height: 150px; background: linear-gradient(135deg, #1e2024, #232526); border-radius: 20px; position: relative; overflow: hidden; display: flex; align-items: center; padding: 20px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); color: white; cursor: pointer; }
+        .ban-img { position: absolute; right: -10px; bottom: -10px; height: 110%; width: 50%; object-fit: contain; transform: rotate(-8deg); }
 
-        .prod-item { display: flex; gap: 12px; background: var(--card); padding: 12px; border-radius: 16px; margin-bottom: 12px; border: 1px solid #2a2f3a; align-items: center; }
-        .prod-thumb { width: 65px; height: 65px; border-radius: 10px; object-fit: contain; background: #fff; padding: 4px; flex-shrink: 0; }
-        .mini-inp { width: 70px; padding: 6px 8px; background: #14161b; border: 1px solid #323846; color: #fff; border-radius: 8px; font-size: 13px; }
-        .btn-sm { padding: 7px 11px; border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; color: #fff; }
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; padding: 15px; }
+        @media (min-width: 768px) { .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
 
-        .order-card { background: var(--card); border-radius: 16px; padding: 15px; margin-bottom: 14px; border: 1px solid #2a2f3a; }
-        .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+        .card { background: white; border-radius: 18px; overflow: hidden; position: relative; border: 1px solid #e5e5e5; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: transform 0.2s; }
+        .card:active { transform: scale(0.97); }
+        .c-img-box { height: 155px; padding: 10px; display: flex; align-items: center; justify-content: center; background: #fff; }
+        .c-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; }
+        .c-info { padding: 12px; }
+        .c-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #222; }
+        
+        .c-price-box { margin-top: 5px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+        .c-price { color: var(--text); font-weight: 700; font-size: 15px; }
+        .c-mrp { font-size: 11px; text-decoration: line-through; color: #999; }
+        .c-off { font-size: 10px; font-weight: bold; color: var(--success); background: #e6f9ea; padding: 2px 6px; border-radius: 4px; margin-left: auto; }
+
+        .card.sold-out { filter: grayscale(1); opacity: 0.8; pointer-events: none; }
+        .ribbon { position: absolute; top: 10px; left: 10px; background: #333; color: white; font-size: 10px; padding: 4px 10px; font-weight: 700; border-radius: 6px; z-index: 10; }
+        .wish-btn { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; background: white; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; font-size: 14px; color: #ccc; z-index: 10; cursor: pointer; }
+        .wish-btn.active { color: #ff4757; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 12px 0; box-shadow: 0 -5px 25px rgba(0,0,0,0.05); z-index: 900; border-radius: 24px 24px 0 0; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #bbb; font-size: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .nav-item.active { color: var(--primary); transform: translateY(-2px); }
+        .nav-item i { font-size: 20px; margin-bottom: 4px; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; z-index: 2000; align-items: flex-end; backdrop-filter: blur(4px); }
+        .sheet { background: white; width: 100%; max-width: 500px; margin: 0 auto; max-height: 88vh; border-radius: 30px 30px 0 0; padding: 25px; animation: slideUp 0.3s; box-sizing: border-box; overflow-y: auto; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        
+        .cat-pill { padding: 8px 18px; background: white; border-radius: 30px; border: 1px solid #eee; margin-right: 8px; display: inline-block; cursor: pointer; font-size: 13px; font-weight: 500; color: #666; box-shadow: 0 2px 5px rgba(0,0,0,0.03); }
+        .cat-pill.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 10px rgba(255, 102, 0, 0.3); }
+
+        .pay-opt { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1.5px solid #e0e0e0; border-radius: 12px; margin-bottom: 10px; cursor: pointer; font-size: 14px; font-weight: 600; }
+        .pay-opt.selected { border-color: var(--primary); background: #fff7f2; color: var(--primary); }
+        #upi-box { display: none; background: #f8f9fa; border: 1px dashed var(--primary); border-radius: 14px; padding: 15px; margin-bottom: 14px; text-align: center; }
+        .btn-upi { display: inline-block; width: 100%; padding: 12px; background: #1a73e8; color: white; text-decoration: none; border-radius: 10px; font-weight: 600; font-size: 14px; margin-bottom: 12px; }
+
+        .view { display: none; } .view.active { display: block; }
     </style>
 </head>
 <body>
 
-    <div id="toast">Saved</div>
+    <div id="toast">Message</div>
 
-    <!-- ADMIN LOGIN -->
-    <div id="admin-login">
-        <div class="login-box">
-            <i class="fa fa-shield-alt" style="font-size:38px; color:var(--primary); margin-bottom:12px;"></i>
-            <h2 style="margin:0 0 6px;">FIZ-ONYX Admin</h2>
-            <p style="font-size:12px; color:var(--muted); margin-bottom:20px;">Enter Master Admin Password</p>
-            <input type="password" id="adm-pass" class="inp" placeholder="Admin Secret Password">
-            <button class="btn" id="login-btn" onclick="adminLogin()">Unlock Dashboard</button>
+    <div id="welcome-screen">
+        <img src="" id="wel-logo" class="wel-logo" style="display:none;">
+        <h3 id="wel-text" style="margin-top:10px; color:#333;">FIZ-ONYX Store</h3>
+        <p style="font-size:12px; color:#888; margin:0;">Loading Edge Storefront...</p>
+    </div>
+
+    <!-- 2-TIER FAILOVER AUTHENTICATION (LOGIN + REGISTER BOTH HAVE GOOGLE SIGN-IN) -->
+    <div id="auth-overlay">
+        <div id="login-box" class="auth-card">
+            <h2 style="color:var(--primary); margin:0 0 5px;">Welcome Back</h2>
+            <p style="color:#888; font-size:12px; margin-bottom:16px;">Login via Email OTP or Google</p>
+            
+            <div id="otp-fallback-msg" class="fallback-alert">
+                <i class="fa fa-exclamation-triangle"></i> <b>Email OTP Limit Reached:</b> Today's email OTP quota is full. Please tap <b>Continue with Google</b> below for instant login!
+            </div>
+
+            <input type="email" id="l-email" class="inp" placeholder="Email Address">
+            <input type="text" id="l-otp" class="inp" placeholder="Enter 6-digit OTP" maxlength="6" style="display:none;">
+            <button class="btn-main" id="l-btn" onclick="handleLogin()">Get OTP</button>
+
+            <div class="divider">OR</div>
+            <div id="google-btn-login" class="google-wrap"></div>
+
+            <div style="margin-top:16px; font-size:13px; cursor:pointer;" onclick="toggleAuth('reg')">New User? <u style="color:var(--primary); font-weight:600;">Register</u></div>
+        </div>
+
+        <div id="reg-box" class="auth-card" style="display:none;">
+            <h2 style="color:var(--primary); margin:0 0 12px;">Create Account</h2>
+            <input type="text" id="r-name" class="inp" placeholder="Full Name">
+            <input type="tel" id="r-phone" class="inp" placeholder="Phone Number">
+            <input type="text" id="r-addr" class="inp" placeholder="Delivery Address with Pincode">
+            <input type="email" id="r-email" class="inp" placeholder="Email Address">
+            <input type="text" id="r-otp" class="inp" placeholder="Enter 6-digit OTP" maxlength="6" style="display:none;">
+            <button class="btn-main" id="r-btn" onclick="handleReg()">Send OTP</button>
+
+            <div class="divider">OR INSTANT SIGN UP</div>
+            <div id="google-btn-reg" class="google-wrap"></div>
+
+            <div style="margin-top:14px; font-size:13px; cursor:pointer;" onclick="toggleAuth('login')">Existing User? <u style="color:var(--primary); font-weight:600;">Login</u></div>
         </div>
     </div>
 
-    <!-- ADMIN WORKSPACE -->
-    <div id="admin-app" style="display:none;">
-        <div class="topbar">
-            <div style="font-weight:700; font-size:17px;"><span style="color:var(--primary);">FIZ-ONYX</span> Admin</div>
-            <button onclick="logoutAdmin()" style="background:#2b303c; color:#fff; border:none; padding:7px 12px; border-radius:8px; font-size:12px; cursor:pointer;"><i class="fa fa-sign-out-alt"></i> Exit</button>
-        </div>
-
-        <div class="tabs">
-            <div class="tab active" onclick="switchTab('add', this)"><i class="fa fa-plus-circle"></i> Add Product</div>
-            <div class="tab" onclick="switchTab('manage', this)"><i class="fa fa-boxes"></i> Products</div>
-            <div class="tab" onclick="switchTab('orders', this)"><i class="fa fa-shopping-bag"></i> Orders</div>
-            <div class="tab" onclick="switchTab('settings', this)"><i class="fa fa-cog"></i> Store</div>
-        </div>
-
-        <!-- TAB 1: ADD PRODUCT -->
-        <div id="tab-add" class="section active">
-            <div class="panel-card">
-                <h3 style="margin-top:0; font-size:16px;">Add New Product</h3>
-                
-                <label class="lbl">Product Name *</label>
-                <input id="p-name" class="inp" placeholder="e.g., Wireless Gaming Earbuds">
-
-                <div style="display:flex; gap:10px;">
-                    <div style="flex:1;">
-                        <label class="lbl">Selling Price (₹) *</label>
-                        <input type="number" id="p-price" class="inp" placeholder="999">
-                    </div>
-                    <div style="flex:1;">
-                        <label class="lbl">MRP (₹)</label>
-                        <input type="number" id="p-mrp" class="inp" placeholder="1999">
-                    </div>
+    <!-- MAIN STOREFRONT -->
+    <div id="app-container" style="display:none;">
+        <nav class="navbar">
+            <div class="nav-head">
+                <div class="logo-box">
+                    <img src="" id="shop-logo" class="head-logo" style="display:none;">
+                    <span id="shop-name" style="font-weight:bold; font-size:18px;">FIZ-ONYX Store</span>
                 </div>
+                <i class="fa fa-sync" id="sync-icon" onclick="forceSync()" style="font-size:16px; cursor:pointer; padding:5px;"></i>
+            </div>
+            <div style="position:relative;">
+                <input type="text" class="search-inp" placeholder="Search products..." onkeyup="doSearch(this.value)">
+                <i class="fa fa-search search-icon"></i>
+            </div>
+        </nav>
 
-                <div style="display:flex; gap:10px;">
-                    <div style="flex:1;">
-                        <label class="lbl">Category *</label>
-                        <input id="p-cat" class="inp" placeholder="Electronics">
-                    </div>
-                    <div style="flex:1;">
-                        <label class="lbl">Stock Qty *</label>
-                        <input type="number" id="p-stock" class="inp" value="10">
-                    </div>
+        <div id="view-home" class="view active">
+            <div class="banner-scroll" id="banner-list"></div>
+            <div style="padding:15px 15px 5px; overflow-x:auto; white-space:nowrap;" id="cat-list"></div>
+            <div class="grid" id="product-grid"></div>
+        </div>
+
+        <div id="view-wish" class="view" style="padding:15px;">
+            <h3>Wishlist ❤️</h3>
+            <div class="grid" id="wish-grid"></div>
+        </div>
+
+        <div id="view-orders" class="view" style="padding:15px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3>My Orders 🚚</h3>
+                <button onclick="loadMyOrders(true)" style="border:none; background:#fff; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:600; color:var(--primary); cursor:pointer;">Refresh</button>
+            </div>
+            <div id="order-list">Loading...</div>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="switchView('home', this)"><i class="fa fa-home"></i>Home</div>
+            <div class="nav-item" onclick="switchView('wish', this)"><i class="fa fa-heart"></i>Wishlist</div>
+            <div class="nav-item" onclick="switchView('orders', this)"><i class="fa fa-box"></i>Orders</div>
+            <div class="nav-item" onclick="logoutConf()"><i class="fa fa-sign-out-alt"></i>Logout</div>
+        </div>
+    </div>
+
+    <!-- PRODUCT DETAIL SHEET -->
+    <div id="sheet-product" class="modal-overlay" onclick="closeSheet(event, 'sheet-product')">
+        <div class="sheet">
+            <img id="d-img" style="width:100%; height:220px; object-fit:contain; border-radius:12px; margin-bottom:15px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                    <h3 id="d-title" style="margin:0;"></h3>
+                    <div id="d-cat" style="font-size:12px; color:#888; margin-top:5px;">CAT</div>
                 </div>
-
-                <label class="lbl">Product Photo (Pick from Phone Gallery OR Paste URL) *</label>
-                <input type="file" id="p-file" accept="image/*" class="inp" style="padding:9px;" onchange="compressImage(this)">
-                <input id="p-img" class="inp" placeholder="Or paste direct image URL (https://...)">
-                <img id="img-preview" style="display:none; width:100px; height:100px; object-fit:contain; background:#fff; border-radius:10px; margin-bottom:12px; padding:4px;">
-
-                <label class="lbl">Description</label>
-                <textarea id="p-desc" class="inp" rows="2" placeholder="Key features, warranty, specs..."></textarea>
-
-                <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:16px; cursor:pointer;">
-                    <input type="checkbox" id="p-prom" style="width:18px; height:18px; accent-color:var(--primary);">
-                    Show in Top Deals Banner (Featured)
-                </label>
-
-                <button class="btn" id="btn-add-prod" onclick="addProduct()">Publish Product Live</button>
+                <div style="text-align:right;">
+                    <h2 id="d-price" style="color:var(--primary); margin:0;"></h2>
+                    <span id="d-mrp" style="font-size:12px; text-decoration:line-through; color:#999;"></span>
+                </div>
+            </div>
+            <p id="d-desc" style="color:#666; font-size:14px; margin:20px 0; line-height:1.6;"></p>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="background:#f5f5f5; padding:6px; border-radius:12px; display:flex; gap:15px; align-items:center;">
+                    <button onclick="updQty(-1)" style="border:none; background:white; width:35px; height:35px; border-radius:8px; font-weight:bold; cursor:pointer;">-</button>
+                    <b id="d-qty">1</b>
+                    <button onclick="updQty(1)" style="border:none; background:white; width:35px; height:35px; border-radius:8px; font-weight:bold; cursor:pointer;">+</button>
+                </div>
+                <button class="btn-main" style="width:55%;" onclick="openCheckout()">Buy Now</button>
             </div>
         </div>
-
-        <!-- TAB 2: MANAGE / DELETE PRODUCTS -->
-        <div id="tab-manage" class="section">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <h3 style="margin:0; font-size:16px;">Inventory (<span id="prod-count">0</span>)</h3>
-                <button class="btn-sm" style="background:#2b303c;" onclick="loadProducts()"><i class="fa fa-sync"></i> Refresh</button>
+    </div>
+    
+    <!-- CHECKOUT SHEET -->
+    <div id="sheet-checkout" class="modal-overlay" onclick="closeSheet(event, 'sheet-checkout')">
+        <div class="sheet">
+            <h3 style="margin-top:0;">Secure Checkout</h3>
+            <div style="background:#f9f9f9; padding:14px; border-radius:12px; margin-bottom:15px; border:1px solid #eee; font-size:14px;">
+                <b id="co-prod"></b> <br> 
+                Qty: <b id="co-qty">1</b> | Total Payable: <b id="co-total" style="color:var(--primary); font-size:16px;"></b>
             </div>
-            <div id="admin-prod-list">Loading...</div>
-        </div>
 
-        <!-- TAB 3: ORDERS & UTR VERIFICATION -->
-        <div id="tab-orders" class="section">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <h3 style="margin:0; font-size:16px;">Customer Orders</h3>
-                <button class="btn-sm" style="background:#2b303c;" onclick="loadOrders()"><i class="fa fa-sync"></i> Refresh</button>
+            <input id="co-name" class="inp" placeholder="Full Name">
+            <input id="co-phone" class="inp" placeholder="Phone Number">
+            <textarea id="co-addr" class="inp" rows="2" placeholder="Delivery Address with Pincode"></textarea>
+
+            <div style="font-size:13px; font-weight:600; margin-bottom:8px; color:#444;">Select Payment Method:</div>
+            <div class="pay-opt selected" id="opt-cod" onclick="selectPay('COD')">
+                <i class="fa fa-money-bill-wave"></i> Cash on Delivery (COD)
             </div>
-            <div id="admin-order-list">Loading...</div>
-        </div>
-
-        <!-- TAB 4: STORE SETTINGS -->
-        <div id="tab-settings" class="section">
-            <div class="panel-card">
-                <h3 style="margin-top:0; font-size:16px;">White-Label Store Settings</h3>
-                <label class="lbl">Store Name</label>
-                <input id="s-name" class="inp" placeholder="FIZ-ONYX Store">
-
-                <label class="lbl">Brand Theme Color</label>
-                <input type="color" id="s-color" class="inp" style="height:45px; padding:4px;" value="#FF6600">
-
-                <label class="lbl">Merchant UPI ID (For Customer Payments)</label>
-                <input id="s-upi" class="inp" placeholder="yourname@okaxis">
-
-                <label class="lbl">Store Logo URL</label>
-                <input id="s-logo" class="inp" placeholder="https://...">
-
-                <button class="btn" onclick="saveSettings()">Save Store Settings</button>
+            <div class="pay-opt" id="opt-upi" onclick="selectPay('UPI')">
+                <i class="fa fa-qrcode"></i> Pay via UPI (GPay / PhonePe / Paytm)
             </div>
+
+            <div id="upi-box">
+                <p style="font-size:12px; color:#555; margin:0 0 10px;">Tap below to pay directly via any UPI app (0% Gateway Fee):</p>
+                <a id="upi-deep-link" href="#" class="btn-upi"><i class="fa fa-bolt"></i> Pay Now via UPI App</a>
+                <div style="font-size:11px; color:#666; margin-bottom:8px;">UPI ID: <b id="display-upi-id">loading...</b></div>
+                <input id="co-utr" class="inp" style="margin-bottom:0; background:#fff;" placeholder="Enter 12-Digit UTR / Ref No. after paying">
+            </div>
+
+            <button class="btn-main" id="btn-confirm" onclick="placeOrder()">Confirm Order</button>
         </div>
     </div>
 
     <script>
         const API_URL = "https://fizonyx-api.bandiganaram.workers.dev";
+        const GOOGLE_CLIENT_ID = "236487202459-6ffium16rdlcl86o93ki3oft28ub8mqn.apps.googleusercontent.com";
 
-        function showToast(msg) {
-            const t = document.getElementById("toast");
-            t.innerText = msg;
-            t.className = "show";
-            setTimeout(() => t.className = "", 3000);
-        }
+        let products = [], selected = null, qty = 1, payMethod = "COD", storeSettings = {};
+        let wishlist = JSON.parse(localStorage.getItem("fizWish") || "[]");
 
         function esc(str) {
             return String(str || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
         }
 
+        function showToast(msg) {
+            const x = document.getElementById("toast");
+            x.innerText = msg;
+            x.className = "show";
+            setTimeout(() => { x.className = x.className.replace("show", ""); }, 3500);
+        }
+
         window.onload = function() {
-            if (localStorage.getItem("fizAdminToken")) {
-                document.getElementById("admin-login").style.display = "none";
-                document.getElementById("admin-app").style.display = "block";
-                loadProducts();
-                loadOrders();
-                loadSettings();
+            initGoogleAuth();
+            if (localStorage.getItem("fizToken") && localStorage.getItem("fizUser")) {
+                if (localStorage.getItem("fizProducts")) {
+                    products = JSON.parse(localStorage.getItem("fizProducts"));
+                    storeSettings = JSON.parse(localStorage.getItem("fizSettings") || "{}");
+                    applySettings(storeSettings);
+                    startApp();
+                    checkSync();
+                } else {
+                    fetchData(false);
+                }
+            } else {
+                document.getElementById('welcome-screen').style.display = 'none';
+                document.getElementById('auth-overlay').style.display = 'flex';
             }
         };
 
-        async function api(body) {
-            const token = localStorage.getItem("fizAdminToken") || "";
+        function initGoogleAuth() {
+            if (!GOOGLE_CLIENT_ID) return;
+            if (typeof google === "undefined") {
+                setTimeout(initGoogleAuth, 500);
+                return;
+            }
+            google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: handleGoogleResponse
+            });
+            google.accounts.id.renderButton(
+                document.getElementById("google-btn-login"),
+                { theme: "outline", size: "large", width: 285, text: "continue_with" }
+            );
+            google.accounts.id.renderButton(
+                document.getElementById("google-btn-reg"),
+                { theme: "outline", size: "large", width: 285, text: "signup_with" }
+            );
+        }
+
+        async function handleGoogleResponse(response) {
+            showToast("Verifying Google Account...");
+            const r = await api({ action: "googleLogin", idToken: response.credential });
+            if (r.status === "success") {
+                saveSession(r.token, r.user);
+                location.reload();
+            } else {
+                showToast(r.msg || "Google Login Failed");
+            }
+        }
+
+        function saveSession(token, user) {
+            localStorage.setItem("fizToken", token);
+            localStorage.setItem("fizUser", user.email);
+            localStorage.setItem("fizName", user.name || "");
+            localStorage.setItem("fizPhone", user.phone || "");
+            localStorage.setItem("fizAddr", user.address || "");
+        }
+
+        async function checkSync() {
+            const r = await api({ action: "checkVersion" });
+            if (r.status === "success" && r.version !== localStorage.getItem("fizVersion")) {
+                fetchData(true);
+            }
+        }
+
+        async function forceSync() {
+            const icon = document.getElementById('sync-icon');
+            icon.classList.add('fa-spin');
+            await fetchData(true);
+            icon.classList.remove('fa-spin');
+        }
+
+        async function fetchData(silent) {
+            const [s, p] = await Promise.all([api({ action: "getSettings" }), api({ action: "getProducts" })]);
+            if (s.status === "success" && p.status === "success") {
+                storeSettings = s.data;
+                localStorage.setItem("fizSettings", JSON.stringify(s.data));
+                localStorage.setItem("fizProducts", JSON.stringify(p.data));
+                localStorage.setItem("fizVersion", p.version);
+                products = p.data;
+                applySettings(s.data);
+                if (!silent) startApp();
+                else {
+                    renderBanners();
+                    renderUI();
+                    showToast("Store Synced!");
+                }
+            }
+        }
+
+        function startApp() {
+            document.getElementById('welcome-screen').style.display = 'none';
+            document.getElementById('auth-overlay').style.display = 'none';
+            document.getElementById('app-container').style.display = 'block';
+            renderBanners();
+            renderUI();
+            loadMyOrders(false);
+            document.getElementById('co-name').value = localStorage.getItem("fizName") || "";
+            document.getElementById('co-phone').value = localStorage.getItem("fizPhone") || "";
+            document.getElementById('co-addr').value = localStorage.getItem("fizAddr") || "";
+        }
+
+        function renderBanners() {
+            const proms = products.filter(p => p.promoted === true);
+            let h = "";
+            proms.forEach(p => {
+                h += `<div class="banner-card" onclick="openP('${esc(p.id)}')">
+                    <div style="z-index:2; width:60%;">
+                        <div style="background:var(--primary); padding:3px 8px; border-radius:6px; font-size:10px; font-weight:bold; display:inline-block; margin-bottom:8px;">TOP DEAL</div>
+                        <div style="font-weight:bold; font-size:17px;">${esc(p.name)}</div>
+                        <div style="font-weight:bold; margin-top:8px;">₹${esc(p.price)}</div>
+                    </div>
+                    <img src="${esc(p.img)}" class="ban-img">
+                </div>`;
+            });
+            document.getElementById('banner-list').innerHTML = h || "<div style='padding:15px; color:#aaa; font-size:13px;'>No featured deals today</div>";
+        }
+
+        function renderUI() {
+            const cats = [...new Set(products.map(x => x.cat))];
+            let ch = `<div class="cat-pill active" onclick="filterCat('All', this)">All</div>`;
+            cats.forEach(c => ch += `<div class="cat-pill" onclick="filterCat('${esc(c)}', this)">${esc(c)}</div>`);
+            document.getElementById('cat-list').innerHTML = ch;
+            renderGrid(products);
+        }
+
+        function renderGrid(list, target = 'product-grid') {
+            let h = "";
+            list.forEach(p => {
+                const sold = p.stock <= 0;
+                const isWish = wishlist.includes(p.id) ? 'active' : '';
+                let disc = "";
+                if (p.mrp > p.price) {
+                    const off = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+                    disc = `<span class="c-off">${off}% OFF</span>`;
+                }
+                h += `<div class="card ${sold ? 'sold-out' : ''}">
+                    ${sold ? '<div class="ribbon">SOLD OUT</div>' : ''}
+                    <div class="wish-btn ${isWish}" onclick="toggleWish('${esc(p.id)}', this)"><i class="fa fa-heart"></i></div>
+                    <div class="c-img-box" onclick="openP('${esc(p.id)}')"><img src="${esc(p.img)}" class="c-img" loading="lazy"></div>
+                    <div class="c-info" onclick="openP('${esc(p.id)}')">
+                        <div class="c-title">${esc(p.name)}</div>
+                        <div class="c-price-box">
+                            <span class="c-price">₹${esc(p.price)}</span>
+                            ${p.mrp > p.price ? `<span class="c-mrp">₹${esc(p.mrp)}</span>` : ''}
+                            ${disc}
+                        </div>
+                    </div>
+                </div>`;
+            });
+            document.getElementById(target).innerHTML = h || "<p style='padding:20px; text-align:center; width:200%; opacity:0.5;'>No products found</p>";
+        }
+
+        function applySettings(s) {
+            if (s.Color) document.documentElement.style.setProperty('--primary', s.Color);
+            if (s.ShopName) {
+                document.getElementById('shop-name').innerText = s.ShopName;
+                document.getElementById('wel-text').innerText = s.ShopName;
+            }
+            if (s.Logo) {
+                document.getElementById('shop-logo').src = s.Logo;
+                document.getElementById('shop-logo').style.display = 'block';
+                document.getElementById('wel-logo').src = s.Logo;
+                document.getElementById('wel-logo').style.display = 'block';
+            }
+        }
+
+        function toggleWish(id, el) {
+            if (wishlist.includes(id)) wishlist = wishlist.filter(x => x !== id);
+            else wishlist.push(id);
+            localStorage.setItem("fizWish", JSON.stringify(wishlist));
+            el.classList.toggle('active');
+            showToast(wishlist.includes(id) ? "Added to Wishlist ❤️" : "Removed from Wishlist");
+            if (document.getElementById('view-wish').classList.contains('active')) switchView('wish');
+        }
+
+        function openP(id) {
+            selected = products.find(x => x.id == id);
+            if (!selected) return;
+            qty = 1;
+            document.getElementById('d-img').src = selected.img;
+            document.getElementById('d-title').innerText = selected.name;
+            document.getElementById('d-cat').innerText = selected.cat;
+            document.getElementById('d-price').innerText = "₹" + selected.price;
+            document.getElementById('d-mrp').innerText = selected.mrp > selected.price ? "₹" + selected.mrp : "";
+            document.getElementById('d-desc').innerText = selected.desc;
+            document.getElementById('d-qty').innerText = "1";
+            document.getElementById('sheet-product').style.display = 'flex';
+        }
+
+        function openCheckout() {
+            if (!selected || selected.stock < qty) {
+                showToast("Insufficient Stock!");
+                return;
+            }
+            document.getElementById('sheet-product').style.display = 'none';
+            document.getElementById('sheet-checkout').style.display = 'flex';
+            document.getElementById('co-prod').innerText = selected.name;
+            document.getElementById('co-qty').innerText = qty;
+            const totalAmt = selected.price * qty;
+            document.getElementById('co-total').innerText = "₹" + totalAmt;
+            selectPay('COD');
+        }
+
+        function selectPay(method) {
+            payMethod = method;
+            document.getElementById('opt-cod').classList.toggle('selected', method === 'COD');
+            document.getElementById('opt-upi').classList.toggle('selected', method === 'UPI');
+            const upiBox = document.getElementById('upi-box');
+            if (method === 'UPI') {
+                upiBox.style.display = 'block';
+                const upiId = storeSettings.UpiId || "fizonyx@upi";
+                const totalAmt = selected.price * qty;
+                document.getElementById('display-upi-id').innerText = upiId;
+                document.getElementById('upi-deep-link').href = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=FIZONYX&am=${totalAmt}&cu=INR`;
+            } else {
+                upiBox.style.display = 'none';
+            }
+        }
+
+        async function placeOrder() {
+            const name = document.getElementById('co-name').value.trim();
+            const phone = document.getElementById('co-phone').value.trim();
+            const addr = document.getElementById('co-addr').value.trim();
+            const utr = document.getElementById('co-utr').value.trim();
+
+            if (!name || !phone || !addr) {
+                showToast("Please fill Name, Phone & Address");
+                return;
+            }
+            if (payMethod === 'UPI' && utr && utr.length < 10) {
+                showToast("Please enter a valid 12-digit UTR number");
+                return;
+            }
+
+            const b = document.getElementById('btn-confirm');
+            b.disabled = true;
+            b.innerText = "Securing Order...";
+
+            const r = await api({
+                action: "placeOrder",
+                productId: selected.id,
+                qty: qty,
+                name: name,
+                phone: phone,
+                addr: addr,
+                paymentMethod: payMethod,
+                utr: payMethod === 'UPI' ? utr : ""
+            });
+
+            b.disabled = false;
+            b.innerText = "Confirm Order";
+
+            if (r.status === "success") {
+                const idx = products.findIndex(p => p.id == selected.id);
+                if (idx > -1) products[idx].stock -= qty;
+                localStorage.setItem("fizProducts", JSON.stringify(products));
+                localStorage.setItem("fizName", name);
+                localStorage.setItem("fizPhone", phone);
+                localStorage.setItem("fizAddr", addr);
+                renderGrid(products);
+                document.getElementById('sheet-checkout').style.display = 'none';
+                document.getElementById('co-utr').value = "";
+                showToast(`Order #${r.orderId} Confirmed! 🎉`);
+                loadMyOrders(true);
+            } else {
+                showToast(r.msg || "Order failed");
+            }
+        }
+
+        function switchView(v, el) {
+            document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
+            document.getElementById('view-' + v).classList.add('active');
+            if (el) {
+                document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+                el.classList.add('active');
+            }
+            if (v === 'wish') {
+                const w = products.filter(p => wishlist.includes(p.id));
+                renderGrid(w, 'wish-grid');
+            }
+            if (v === 'orders') {
+                loadMyOrders(false);
+            }
+        }
+
+        async function loadMyOrders(force) {
+            const listEl = document.getElementById('order-list');
+            if (!force && window.myOrdersHTML) {
+                listEl.innerHTML = window.myOrdersHTML;
+                return;
+            }
+            const r = await api({ action: "getMyOrders" });
+            if (r.status === "success") {
+                let h = "";
+                r.data.forEach(o => {
+                    const needsUtr = o.payment_method === 'UPI' && o.payment_status === 'Awaiting UPI';
+                    h += `<div style="background:white; padding:15px; border-radius:14px; margin-bottom:12px; border:1px solid #eee; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <b>#${esc(o.id)}</b>
+                            <span style="font-size:11px; font-weight:bold; background:${o.status === 'Pending' ? '#fff3cd' : '#d4edda'}; color:${o.status === 'Pending' ? '#856404' : '#155724'}; padding:4px 8px; border-radius:6px;">${esc(o.status)}</span>
+                        </div>
+                        <div style="margin:6px 0; font-size:14px; font-weight:600;">${esc(o.prod)} (x${esc(o.qty)}) — ₹${esc(o.total)}</div>
+                        <div style="font-size:12px; color:#666;">Payment: <b>${esc(o.payment_method)}</b> (${esc(o.payment_status)})</div>
+                        <div style="font-size:11px; color:#999; margin-top:4px;">${esc(o.date)}</div>
+                        ${needsUtr ? `<div style="margin-top:10px; display:flex; gap:6px;">
+                            <input id="utr-${esc(o.id)}" class="inp" style="margin:0; padding:8px; font-size:12px;" placeholder="Enter 12-digit UTR">
+                            <button onclick="submitOrderUtr('${esc(o.id)}')" style="background:var(--primary); color:white; border:none; border-radius:10px; padding:0 12px; font-size:12px; font-weight:600;">Verify</button>
+                        </div>` : ''}
+                    </div>`;
+                });
+                window.myOrdersHTML = h || "<p style='color:#888; text-align:center;'>No Orders Yet</p>";
+                listEl.innerHTML = window.myOrdersHTML;
+            }
+        }
+
+        async function submitOrderUtr(orderId) {
+            const utrVal = document.getElementById('utr-' + orderId).value.trim();
+            if (!utrVal || utrVal.length < 10) return showToast("Enter valid 12-digit UTR");
+            const r = await api({ action: "submitUTR", orderId, utr: utrVal });
+            if (r.status === "success") {
+                showToast("UTR Submitted for Verification!");
+                loadMyOrders(true);
+            } else {
+                showToast(r.msg || "Failed");
+            }
+        }
+
+        async function api(d) {
+            const token = localStorage.getItem("fizToken") || "";
             try {
                 const res = await fetch(API_URL, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-                    body: JSON.stringify(body)
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + token
+                    },
+                    body: JSON.stringify(d)
                 });
-                const data = await res.json();
-                if (data.status === "unauthorized") {
-                    localStorage.removeItem("fizAdminToken");
+                const json = await res.json();
+                if (json.status === "unauthorized") {
+                    localStorage.removeItem("fizToken");
                     location.reload();
                 }
-                return data;
+                return json;
             } catch (e) {
                 return { status: "error", msg: "Network error" };
             }
         }
 
-        async function adminLogin() {
-            const password = document.getElementById("adm-pass").value.trim();
-            if (!password) return showToast("Enter Admin Password");
-            const btn = document.getElementById("login-btn");
-            btn.disabled = true;
-            btn.innerText = "Verifying...";
-            const r = await api({ action: "adminLogin", password });
-            btn.disabled = false;
-            btn.innerText = "Unlock Dashboard";
-            if (r.status === "success") {
-                localStorage.setItem("fizAdminToken", r.token);
+        function toggleAuth(m) {
+            document.getElementById('login-box').style.display = m === 'login' ? 'block' : 'none';
+            document.getElementById('reg-box').style.display = m === 'reg' ? 'block' : 'none';
+        }
+
+        async function handleLogin() {
+            const e = document.getElementById('l-email').value.trim();
+            const b = document.getElementById('l-btn');
+            if (b.innerText.includes("Get")) {
+                if (!e) return showToast("Email Required");
+                b.disabled = true;
+                b.innerText = "Sending OTP...";
+                const r = await api({ action: "sendOTP", email: e });
+                b.disabled = false;
+                if (r.status === "success") {
+                    showToast("OTP Sent to Email!");
+                    document.getElementById('l-otp').style.display = "block";
+                    b.innerText = "Verify & Login";
+                } else if (r.status === "fallback") {
+                    document.getElementById('otp-fallback-msg').style.display = "block";
+                    b.innerText = "Get OTP";
+                    showToast("Use Google Sign-In below");
+                } else {
+                    b.innerText = "Get OTP";
+                    showToast(r.msg || "Error sending OTP");
+                }
+            } else {
+                const otp = document.getElementById('l-otp').value.trim();
+                b.disabled = true;
+                const r = await api({ action: "verifyOTP", email: e, otp, isRegister: "false" });
+                b.disabled = false;
+                if (r.status === "success") {
+                    saveSession(r.token, r.user);
+                    location.reload();
+                } else {
+                    showToast(r.msg || "Invalid OTP");
+                }
+            }
+        }
+
+        async function handleReg() {
+            const n = document.getElementById('r-name').value.trim();
+            const p = document.getElementById('r-phone').value.trim();
+            const a = document.getElementById('r-addr').value.trim();
+            const e = document.getElementById('r-email').value.trim();
+            const b = document.getElementById('r-btn');
+            if (b.innerText.includes("Send")) {
+                if (!n || !p || !a || !e) return showToast("Please fill all details");
+                b.disabled = true;
+                b.innerText = "Sending OTP...";
+                const r = await api({ action: "sendOTP", email: e });
+                b.disabled = false;
+                if (r.status === "success") {
+                    showToast("OTP Sent!");
+                    document.getElementById('r-otp').style.display = "block";
+                    b.innerText = "Complete Registration";
+                } else if (r.status === "fallback") {
+                    toggleAuth('login');
+                    document.getElementById('otp-fallback-msg').style.display = "block";
+                    showToast("OTP quota full. Register instantly with Google!");
+                } else {
+                    b.innerText = "Send OTP";
+                    showToast(r.msg || "Error");
+                }
+            } else {
+                const otp = document.getElementById('r-otp').value.trim();
+                b.disabled = true;
+                const r = await api({ action: "verifyOTP", email: e, otp, isRegister: "true", name: n, phone: p, addr: a });
+                b.disabled = false;
+                if (r.status === "success") {
+                    saveSession(r.token, r.user);
+                    location.reload();
+                } else {
+                    showToast(r.msg || "Registration failed");
+                }
+            }
+        }
+
+        function logoutConf() {
+            if (confirm("Are you sure you want to logout?")) {
+                localStorage.clear();
                 location.reload();
-            } else {
-                showToast(r.msg || "Wrong Password");
             }
         }
 
-        function logoutAdmin() {
-            localStorage.removeItem("fizAdminToken");
-            location.reload();
-        }
-
-        function switchTab(tab, el) {
-            document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-            el.classList.add("active");
-            document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-            document.getElementById("tab-" + tab).classList.add("active");
-        }
-
-        // Compress phone gallery image to fast WebP/JPEG data URL
-        function compressImage(input) {
-            const file = input.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = new Image();
-                img.onload = function() {
-                    const canvas = document.createElement("canvas");
-                    const maxW = 500;
-                    const scale = maxW / img.width;
-                    canvas.width = maxW;
-                    canvas.height = img.height * scale;
-                    const ctx = canvas.getContext("2d");
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    const dataUrl = canvas.toDataURL("image/webp", 0.75);
-                    document.getElementById("p-img").value = dataUrl;
-                    const prev = document.getElementById("img-preview");
-                    prev.src = dataUrl;
-                    prev.style.display = "block";
-                    showToast("Image Ready!");
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        async function addProduct() {
-            const name = document.getElementById("p-name").value.trim();
-            const price = document.getElementById("p-price").value;
-            const mrp = document.getElementById("p-mrp").value;
-            const cat = document.getElementById("p-cat").value.trim();
-            const stock = document.getElementById("p-stock").value;
-            const img = document.getElementById("p-img").value.trim();
-            const desc = document.getElementById("p-desc").value.trim();
-            const promoted = document.getElementById("p-prom").checked;
-
-            if (!name || !price || !img) return showToast("Name, Price & Photo required");
-
-            const btn = document.getElementById("btn-add-prod");
-            btn.disabled = true;
-            btn.innerText = "Publishing...";
-
-            const r = await api({
-                action: "admin_addProduct",
-                name, price, mrp, cat, stock, img, desc, promoted
-            });
-
-            btn.disabled = false;
-            btn.innerText = "Publish Product Live";
-
-            if (r.status === "success") {
-                showToast("Product Published Live! 🎉");
-                document.getElementById("p-name").value = "";
-                document.getElementById("p-price").value = "";
-                document.getElementById("p-mrp").value = "";
-                document.getElementById("p-img").value = "";
-                document.getElementById("p-desc").value = "";
-                document.getElementById("img-preview").style.display = "none";
-                loadProducts();
-            } else {
-                showToast(r.msg || "Failed to add product");
+        function updQty(n) {
+            if (qty + n > 0 && selected && qty + n <= selected.stock) {
+                qty += n;
+                document.getElementById('d-qty').innerText = qty;
+            } else if (selected && qty + n > selected.stock) {
+                showToast("Max available stock reached");
             }
         }
 
-        async function loadProducts() {
-            const r = await api({ action: "getProducts" });
-            if (r.status === "success") {
-                document.getElementById("prod-count").innerText = r.data.length;
-                let h = "";
-                r.data.forEach(p => {
-                    h += `<div class="prod-item">
-                        <img src="${esc(p.img)}" class="prod-thumb">
-                        <div style="flex:1; min-width:0;">
-                            <div style="font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(p.name)}</div>
-                            <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">${esc(p.cat)}</div>
-                            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                                <span style="font-size:11px;">₹</span>
-                                <input type="number" id="pr-${esc(p.id)}" class="mini-inp" value="${esc(p.price)}">
-                                <span style="font-size:11px;">Qty:</span>
-                                <input type="number" id="st-${esc(p.id)}" class="mini-inp" style="width:55px;" value="${esc(p.stock)}">
-                                <label style="font-size:11px; display:flex; align-items:center; gap:3px;">
-                                    <input type="checkbox" id="pm-${esc(p.id)}" ${p.promoted ? 'checked' : ''}> Top
-                                </label>
-                            </div>
-                        </div>
-                        <div style="display:flex; flex-direction:column; gap:6px;">
-                            <button class="btn-sm" style="background:var(--success);" onclick="updateProd('${esc(p.id)}')"><i class="fa fa-check"></i></button>
-                            <button class="btn-sm" style="background:var(--danger);" onclick="deleteProd('${esc(p.id)}')"><i class="fa fa-trash"></i></button>
-                        </div>
-                    </div>`;
-                });
-                document.getElementById("admin-prod-list").innerHTML = h || "<p style='color:var(--muted); text-align:center;'>No products yet</p>";
-            }
+        function closeSheet(e, id) {
+            if (e.target.id === id) document.getElementById(id).style.display = 'none';
         }
 
-        async function updateProd(id) {
-            const price = document.getElementById("pr-" + id).value;
-            const stock = document.getElementById("st-" + id).value;
-            const promoted = document.getElementById("pm-" + id).checked;
-            const r = await api({ action: "admin_updateProduct", id, price, stock, promoted });
-            if (r.status === "success") showToast("Updated!");
-            else showToast(r.msg || "Failed");
+        function doSearch(v) {
+            const r = products.filter(p => p.name.toLowerCase().includes(v.toLowerCase()));
+            renderGrid(r);
+            document.getElementById('banner-list').style.display = v ? 'none' : 'flex';
         }
 
-        async function deleteProd(id) {
-            if (!confirm("Delete this product permanently?")) return;
-            const r = await api({ action: "admin_deleteProduct", id });
-            if (r.status === "success") {
-                showToast("Product Deleted");
-                loadProducts();
-            } else {
-                showToast(r.msg || "Delete failed");
-            }
-        }
-
-        async function loadOrders() {
-            const r = await api({ action: "admin_getOrders" });
-            if (r.status === "success") {
-                let h = "";
-                r.data.forEach(o => {
-                    h += `<div class="order-card">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                            <b style="color:var(--primary);">#${esc(o.id)}</b>
-                            <span style="font-size:11px; color:var(--muted);">${esc(o.created_at)}</span>
-                        </div>
-                        <div style="font-size:14px; font-weight:600;">${esc(o.product_name)} (x${esc(o.qty)}) — ₹${esc(o.total)}</div>
-                        <div style="font-size:12px; color:#ccc; margin:6px 0; line-height:1.5;">
-                            <i class="fa fa-user"></i> ${esc(o.customer_name)} | <a href="tel:${esc(o.phone)}" style="color:#4da3ff;">${esc(o.phone)}</a><br>
-                            <i class="fa fa-map-marker-alt"></i> ${esc(o.address)}
-                        </div>
-                        <div style="background:#14161b; padding:8px 10px; border-radius:10px; font-size:12px; margin-bottom:10px;">
-                            Method: <b>${esc(o.payment_method)}</b> | Status: <b>${esc(o.payment_status)}</b>
-                            ${o.utr_number ? `<br>UTR: <b style="color:#28a745;">${esc(o.utr_number)}</b>` : ''}
-                        </div>
-                        <div style="display:flex; gap:8px;">
-                            <select id="ost-${esc(o.id)}" class="inp" style="margin:0; padding:8px; font-size:12px;">
-                                <option value="Pending" ${o.status==='Pending'?'selected':''}>Pending</option>
-                                <option value="Confirmed" ${o.status==='Confirmed'?'selected':''}>Confirmed</option>
-                                <option value="Shipped" ${o.status==='Shipped'?'selected':''}>Shipped</option>
-                                <option value="Delivered" ${o.status==='Delivered'?'selected':''}>Delivered</option>
-                                <option value="Cancelled" ${o.status==='Cancelled'?'selected':''}>Cancelled</option>
-                            </select>
-                            <select id="pst-${esc(o.id)}" class="inp" style="margin:0; padding:8px; font-size:12px;">
-                                <option value="COD" ${o.payment_status==='COD'?'selected':''}>COD</option>
-                                <option value="Awaiting UPI" ${o.payment_status==='Awaiting UPI'?'selected':''}>Awaiting UPI</option>
-                                <option value="UTR Submitted (Verifying)" ${o.payment_status==='UTR Submitted (Verifying)'?'selected':''}>UTR Verifying</option>
-                                <option value="Paid (Verified)" ${o.payment_status==='Paid (Verified)'?'selected':''}>Paid (Verified)</option>
-                            </select>
-                            <button class="btn-sm" style="background:var(--primary); padding:0 14px;" onclick="updateOrder('${esc(o.id)}')">Save</button>
-                        </div>
-                    </div>`;
-                });
-                document.getElementById("admin-order-list").innerHTML = h || "<p style='color:var(--muted); text-align:center;'>No orders yet</p>";
-            }
-        }
-
-        async function updateOrder(orderId) {
-            const status = document.getElementById("ost-" + orderId).value;
-            const paymentStatus = document.getElementById("pst-" + orderId).value;
-            const r = await api({ action: "admin_updateOrder", orderId, status, paymentStatus });
-            if (r.status === "success") showToast("Order Updated!");
-            else showToast(r.msg || "Update failed");
-        }
-
-        async function loadSettings() {
-            const r = await api({ action: "getSettings" });
-            if (r.status === "success" && r.data) {
-                document.getElementById("s-name").value = r.data.ShopName || "FIZ-ONYX Store";
-                if (r.data.Color) document.getElementById("s-color").value = r.data.Color;
-                document.getElementById("s-upi").value = r.data.UpiId || "";
-                document.getElementById("s-logo").value = r.data.Logo || "";
-            }
-        }
-
-        async function saveSettings() {
-            const r = await api({
-                action: "admin_updateSettings",
-                ShopName: document.getElementById("s-name").value,
-                Color: document.getElementById("s-color").value,
-                UpiId: document.getElementById("s-upi").value,
-                Logo: document.getElementById("s-logo").value
-            });
-            if (r.status === "success") showToast("Store Settings Updated!");
-            else showToast(r.msg || "Failed");
+        function filterCat(c, e) {
+            renderGrid(c === "All" ? products : products.filter(p => p.cat === c));
+            document.querySelectorAll('.cat-pill').forEach(x => x.classList.remove('active'));
+            e.classList.add('active');
         }
     </script>
 </body>
