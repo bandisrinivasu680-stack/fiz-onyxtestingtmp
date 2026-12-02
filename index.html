@@ -3,11 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FF6600">
     <title>FIZ-ONYX Store V8</title>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" async></script>
     <style>
         :root { --primary: #FF6600; --bg: #F2F4F8; --text: #1A1A1A; --white: #FFFFFF; --success: #28a745; --danger: #dc3545; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -27,16 +29,17 @@
         .wel-logo { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; margin-bottom: 20px; border: 4px solid var(--primary); animation: pulse 2s infinite; }
         @keyframes pulse { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 102, 0, 0.4); } 70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(255, 102, 0, 0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 102, 0, 0); } }
 
-        #auth-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 6000; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 15px; overflow-y: auto; }
-        .auth-card { width: 100%; max-width: 345px; background: white; padding: 26px; border-radius: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.08); text-align: center; }
-        .inp { width: 100%; padding: 12px 14px; border: 1px solid #e0e0e0; border-radius: 12px; margin-bottom: 10px; background: #fafafa; font-size: 14px; font-family: inherit; outline: none; }
+        #auth-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); z-index: 6000; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 15px; overflow-y: auto; }
+        .auth-card { width: 100%; max-width: 345px; background: white; padding: 24px; border-radius: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); text-align: center; position: relative; }
+        .close-auth { position: absolute; top: 14px; right: 16px; background: #f2f2f2; border: none; width: 30px; height: 30px; border-radius: 50%; font-weight: bold; cursor: pointer; color: #555; }
+        .inp { width: 100%; padding: 11px 13px; border: 1px solid #e0e0e0; border-radius: 12px; margin-bottom: 10px; background: #fafafa; font-size: 13.5px; font-family: inherit; outline: none; }
         .inp:focus { border-color: var(--primary); background: #fff; }
         .btn-main { width: 100%; padding: 13px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 15px; box-shadow: 0 4px 15px rgba(255, 102, 0, 0.25); transition: 0.2s; }
         .btn-main:active { transform: scale(0.98); }
         .btn-main:disabled { opacity: 0.6; cursor: not-allowed; }
         
         .fallback-alert { display: none; background: #fff3cd; color: #856404; border: 1px solid #ffeeba; padding: 10px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 14px; text-align: left; line-height: 1.4; }
-        .divider { display: flex; align-items: center; text-align: center; color: #aaa; font-size: 12px; margin: 14px 0; }
+        .divider { display: flex; align-items: center; text-align: center; color: #aaa; font-size: 12px; margin: 12px 0; }
         .divider::before, .divider::after { content: ''; flex: 1; border-bottom: 1px solid #eee; }
         .divider:not(:empty)::before { margin-right: .75em; }
         .divider:not(:empty)::after { margin-left: .75em; }
@@ -80,16 +83,18 @@
         .nav-item i { font-size: 20px; margin-bottom: 4px; }
 
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; z-index: 2000; align-items: flex-end; backdrop-filter: blur(4px); }
-        .sheet { background: white; width: 100%; max-width: 500px; margin: 0 auto; max-height: 88vh; border-radius: 30px 30px 0 0; padding: 25px; animation: slideUp 0.3s; box-sizing: border-box; overflow-y: auto; }
+        .sheet { background: white; width: 100%; max-width: 500px; margin: 0 auto; max-height: 90vh; border-radius: 30px 30px 0 0; padding: 24px; animation: slideUp 0.3s; box-sizing: border-box; overflow-y: auto; }
         @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
         
         .cat-pill { padding: 8px 18px; background: white; border-radius: 30px; border: 1px solid #eee; margin-right: 8px; display: inline-block; cursor: pointer; font-size: 13px; font-weight: 500; color: #666; box-shadow: 0 2px 5px rgba(0,0,0,0.03); }
         .cat-pill.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 10px rgba(255, 102, 0, 0.3); }
 
-        .pay-opt { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1.5px solid #e0e0e0; border-radius: 12px; margin-bottom: 10px; cursor: pointer; font-size: 14px; font-weight: 600; }
+        .pay-opt { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1.5px solid #e0e0e0; border-radius: 12px; margin-bottom: 10px; cursor: pointer; font-size: 13.5px; font-weight: 600; }
         .pay-opt.selected { border-color: var(--primary); background: #fff7f2; color: var(--primary); }
-        #upi-box { display: none; background: #f8f9fa; border: 1px dashed var(--primary); border-radius: 14px; padding: 15px; margin-bottom: 14px; text-align: center; }
-        .btn-upi { display: inline-block; width: 100%; padding: 12px; background: #1a73e8; color: white; text-decoration: none; border-radius: 10px; font-weight: 600; font-size: 14px; margin-bottom: 12px; }
+        #upi-box { display: none; background: #f8f9fa; border: 1.5px dashed var(--primary); border-radius: 14px; padding: 14px; margin-bottom: 14px; text-align: center; }
+        .btn-upi { display: inline-block; width: 100%; padding: 12px; background: #1a73e8; color: white; text-decoration: none; border-radius: 10px; font-weight: 600; font-size: 14px; margin-bottom: 10px; }
+        .ocr-status { font-size: 12px; font-weight: 600; margin: 8px 0; padding: 8px; border-radius: 8px; display: none; }
+        .amt-warn { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-bottom: 10px; display: none; }
 
         .view { display: none; } .view.active { display: block; }
     </style>
@@ -104,14 +109,15 @@
         <p style="font-size:12px; color:#888; margin:0;">Loading Edge Storefront...</p>
     </div>
 
-    <!-- 2-TIER FAILOVER AUTHENTICATION (LOGIN + REGISTER BOTH HAVE GOOGLE SIGN-IN) -->
+    <!-- ON-DEMAND AUTH MODAL -->
     <div id="auth-overlay">
         <div id="login-box" class="auth-card">
-            <h2 style="color:var(--primary); margin:0 0 5px;">Welcome Back</h2>
-            <p style="color:#888; font-size:12px; margin-bottom:16px;">Login via Email OTP or Google</p>
+            <button class="close-auth" onclick="closeAuthModal()">✕</button>
+            <h2 style="color:var(--primary); margin:0 0 5px;">Quick Sign In</h2>
+            <p style="color:#888; font-size:12px; margin-bottom:14px;">Sign in once to place & track orders</p>
             
             <div id="otp-fallback-msg" class="fallback-alert">
-                <i class="fa fa-exclamation-triangle"></i> <b>Email OTP Limit Reached:</b> Today's email OTP quota is full. Please tap <b>Continue with Google</b> below for instant login!
+                <i class="fa fa-exclamation-triangle"></i> <b>Email OTP Limit Reached:</b> Please tap <b>Continue with Google</b> below!
             </div>
 
             <input type="email" id="l-email" class="inp" placeholder="Email Address">
@@ -121,14 +127,15 @@
             <div class="divider">OR</div>
             <div id="google-btn-login" class="google-wrap"></div>
 
-            <div style="margin-top:16px; font-size:13px; cursor:pointer;" onclick="toggleAuth('reg')">New User? <u style="color:var(--primary); font-weight:600;">Register</u></div>
+            <div style="margin-top:14px; font-size:13px; cursor:pointer;" onclick="toggleAuth('reg')">New User? <u style="color:var(--primary); font-weight:600;">Register</u></div>
         </div>
 
         <div id="reg-box" class="auth-card" style="display:none;">
-            <h2 style="color:var(--primary); margin:0 0 12px;">Create Account</h2>
+            <button class="close-auth" onclick="closeAuthModal()">✕</button>
+            <h2 style="color:var(--primary); margin:0 0 10px;">Create Account</h2>
             <input type="text" id="r-name" class="inp" placeholder="Full Name">
             <input type="tel" id="r-phone" class="inp" placeholder="Phone Number">
-            <input type="text" id="r-addr" class="inp" placeholder="Delivery Address with Pincode">
+            <input type="text" id="r-addr" class="inp" placeholder="Delivery Address">
             <input type="email" id="r-email" class="inp" placeholder="Email Address">
             <input type="text" id="r-otp" class="inp" placeholder="Enter 6-digit OTP" maxlength="6" style="display:none;">
             <button class="btn-main" id="r-btn" onclick="handleReg()">Send OTP</button>
@@ -136,7 +143,7 @@
             <div class="divider">OR INSTANT SIGN UP</div>
             <div id="google-btn-reg" class="google-wrap"></div>
 
-            <div style="margin-top:14px; font-size:13px; cursor:pointer;" onclick="toggleAuth('login')">Existing User? <u style="color:var(--primary); font-weight:600;">Login</u></div>
+            <div style="margin-top:12px; font-size:13px; cursor:pointer;" onclick="toggleAuth('login')">Existing User? <u style="color:var(--primary); font-weight:600;">Login</u></div>
         </div>
     </div>
 
@@ -179,7 +186,7 @@
             <div class="nav-item active" onclick="switchView('home', this)"><i class="fa fa-home"></i>Home</div>
             <div class="nav-item" onclick="switchView('wish', this)"><i class="fa fa-heart"></i>Wishlist</div>
             <div class="nav-item" onclick="switchView('orders', this)"><i class="fa fa-box"></i>Orders</div>
-            <div class="nav-item" onclick="logoutConf()"><i class="fa fa-sign-out-alt"></i>Logout</div>
+            <div class="nav-item" id="nav-auth-btn" onclick="handleAccountNav()"><i class="fa fa-user"></i><span id="nav-auth-txt">Login</span></div>
         </div>
     </div>
 
@@ -209,32 +216,40 @@
         </div>
     </div>
     
-    <!-- CHECKOUT SHEET -->
+    <!-- HYBRID CHECKOUT SHEET (COD + CLIENT-SIDE OCR & IST DOUBLE-VERIFICATION) -->
     <div id="sheet-checkout" class="modal-overlay" onclick="closeSheet(event, 'sheet-checkout')">
         <div class="sheet">
             <h3 style="margin-top:0;">Secure Checkout</h3>
-            <div style="background:#f9f9f9; padding:14px; border-radius:12px; margin-bottom:15px; border:1px solid #eee; font-size:14px;">
+            <div style="background:#f9f9f9; padding:12px; border-radius:12px; margin-bottom:12px; border:1px solid #eee; font-size:13.5px;">
                 <b id="co-prod"></b> <br> 
                 Qty: <b id="co-qty">1</b> | Total Payable: <b id="co-total" style="color:var(--primary); font-size:16px;"></b>
             </div>
 
-            <input id="co-name" class="inp" placeholder="Full Name">
-            <input id="co-phone" class="inp" placeholder="Phone Number">
-            <textarea id="co-addr" class="inp" rows="2" placeholder="Delivery Address with Pincode"></textarea>
+            <input id="co-name" class="inp" placeholder="Full Name *">
+            <input type="tel" id="co-phone" class="inp" maxlength="10" placeholder="Phone Number (10 digits) *">
+            <textarea id="co-addr" class="inp" rows="2" placeholder="Delivery Address with Pincode *"></textarea>
 
             <div style="font-size:13px; font-weight:600; margin-bottom:8px; color:#444;">Select Payment Method:</div>
             <div class="pay-opt selected" id="opt-cod" onclick="selectPay('COD')">
                 <i class="fa fa-money-bill-wave"></i> Cash on Delivery (COD)
             </div>
             <div class="pay-opt" id="opt-upi" onclick="selectPay('UPI')">
-                <i class="fa fa-qrcode"></i> Pay via UPI (GPay / PhonePe / Paytm)
+                <i class="fa fa-qrcode"></i> Pay via UPI (Instant OCR Auto-Verify)
             </div>
 
             <div id="upi-box">
-                <p style="font-size:12px; color:#555; margin:0 0 10px;">Tap below to pay directly via any UPI app (0% Gateway Fee):</p>
-                <a id="upi-deep-link" href="#" class="btn-upi"><i class="fa fa-bolt"></i> Pay Now via UPI App</a>
-                <div style="font-size:11px; color:#666; margin-bottom:8px;">UPI ID: <b id="display-upi-id">loading...</b></div>
-                <input id="co-utr" class="inp" style="margin-bottom:0; background:#fff;" placeholder="Enter 12-Digit UTR / Ref No. after paying">
+                <p style="font-size:12px; color:#555; margin:0 0 8px;">1. Tap below to pay exact amount via any UPI app:</p>
+                <a id="upi-deep-link" href="#" onclick="recordUpiInitiation()" class="btn-upi"><i class="fa fa-bolt"></i> Pay Now via UPI App</a>
+                <div style="font-size:11px; color:#666; margin-bottom:10px;">UPI ID: <b id="display-upi-id">loading...</b></div>
+
+                <p style="font-size:12px; color:#555; margin:0 0 6px; text-align:left; font-weight:600;">2. Upload Payment Screenshot (Auto-reads UTR & Amount):</p>
+                <input type="file" id="upi-screenshot" accept="image/*" class="inp" style="background:#fff; padding:8px;" onchange="processPaymentScreenshot(this)">
+                
+                <div id="ocr-status" class="ocr-status"></div>
+                <div id="amt-warning" class="amt-warn"></div>
+
+                <input id="co-utr" class="inp" maxlength="12" style="margin-bottom:4px; background:#fff; font-weight:600; letter-spacing:1px;" placeholder="12-Digit UTR (Auto-filled or Edit)">
+                <div id="ist-tracker-badge" style="font-size:10px; color:#888; text-align:right;"></div>
             </div>
 
             <button class="btn-main" id="btn-confirm" onclick="placeOrder()">Confirm Order</button>
@@ -245,7 +260,8 @@
         const API_URL = "https://fizonyx-api.bandiganaram.workers.dev";
         const GOOGLE_CLIENT_ID = "236487202459-6ffium16rdlcl86o93ki3oft28ub8mqn.apps.googleusercontent.com";
 
-        let products = [], selected = null, qty = 1, payMethod = "COD", storeSettings = {};
+        let products = [], selected = null, qty = 1, payMethod = "COD", storeSettings = {}, pendingActionAfterLogin = null;
+        let paymentInitiatedIst = "", compressedScreenshotBase64 = "";
         let wishlist = JSON.parse(localStorage.getItem("fizWish") || "[]");
 
         function esc(str) {
@@ -259,21 +275,27 @@
             setTimeout(() => { x.className = x.className.replace("show", ""); }, 3500);
         }
 
+        function getIstTimestamp() {
+            const now = new Date();
+            const istOffset = 5.5 * 60 * 60 * 1000;
+            const istDate = new Date(now.getTime() + istOffset);
+            return istDate.toISOString().replace("T", " ").slice(0, 19);
+        }
+
+        function isLoggedIn() {
+            return Boolean(localStorage.getItem("fizToken") && localStorage.getItem("fizUser"));
+        }
+
         window.onload = function() {
             initGoogleAuth();
-            if (localStorage.getItem("fizToken") && localStorage.getItem("fizUser")) {
-                if (localStorage.getItem("fizProducts")) {
-                    products = JSON.parse(localStorage.getItem("fizProducts"));
-                    storeSettings = JSON.parse(localStorage.getItem("fizSettings") || "{}");
-                    applySettings(storeSettings);
-                    startApp();
-                    checkSync();
-                } else {
-                    fetchData(false);
-                }
+            if (localStorage.getItem("fizProducts")) {
+                products = JSON.parse(localStorage.getItem("fizProducts"));
+                storeSettings = JSON.parse(localStorage.getItem("fizSettings") || "{}");
+                applySettings(storeSettings);
+                startApp();
+                checkSync();
             } else {
-                document.getElementById('welcome-screen').style.display = 'none';
-                document.getElementById('auth-overlay').style.display = 'flex';
+                fetchData(false);
             }
         };
 
@@ -302,7 +324,7 @@
             const r = await api({ action: "googleLogin", idToken: response.credential });
             if (r.status === "success") {
                 saveSession(r.token, r.user);
-                location.reload();
+                onAuthSuccess();
             } else {
                 showToast(r.msg || "Google Login Failed");
             }
@@ -314,6 +336,34 @@
             localStorage.setItem("fizName", user.name || "");
             localStorage.setItem("fizPhone", user.phone || "");
             localStorage.setItem("fizAddr", user.address || "");
+        }
+
+        function onAuthSuccess() {
+            closeAuthModal();
+            updateNavAuthUI();
+            document.getElementById('co-name').value = localStorage.getItem("fizName") || "";
+            document.getElementById('co-phone').value = localStorage.getItem("fizPhone") || "";
+            document.getElementById('co-addr').value = localStorage.getItem("fizAddr") || "";
+            showToast("Signed in successfully!");
+            if (pendingActionAfterLogin === "checkout") {
+                pendingActionAfterLogin = null;
+                openCheckout();
+            } else if (pendingActionAfterLogin === "orders") {
+                pendingActionAfterLogin = null;
+                switchView("orders");
+            }
+        }
+
+        function updateNavAuthUI() {
+            const txt = document.getElementById("nav-auth-txt");
+            const icon = document.querySelector("#nav-auth-btn i");
+            if (isLoggedIn()) {
+                txt.innerText = "Logout";
+                icon.className = "fa fa-sign-out-alt";
+            } else {
+                txt.innerText = "Login";
+                icon.className = "fa fa-user";
+            }
         }
 
         async function checkSync() {
@@ -345,16 +395,18 @@
                     renderUI();
                     showToast("Store Synced!");
                 }
+            } else {
+                document.getElementById('welcome-screen').style.display = 'none';
+                document.getElementById('app-container').style.display = 'block';
             }
         }
 
         function startApp() {
             document.getElementById('welcome-screen').style.display = 'none';
-            document.getElementById('auth-overlay').style.display = 'none';
             document.getElementById('app-container').style.display = 'block';
+            updateNavAuthUI();
             renderBanners();
             renderUI();
-            loadMyOrders(false);
             document.getElementById('co-name').value = localStorage.getItem("fizName") || "";
             document.getElementById('co-phone').value = localStorage.getItem("fizPhone") || "";
             document.getElementById('co-addr').value = localStorage.getItem("fizAddr") || "";
@@ -373,7 +425,7 @@
                     <img src="${esc(p.img)}" class="ban-img">
                 </div>`;
             });
-            document.getElementById('banner-list').innerHTML = h || "<div style='padding:15px; color:#aaa; font-size:13px;'>No featured deals today</div>";
+            document.getElementById('banner-list').innerHTML = h || "<div style='padding:15px; color:#aaa; font-size:13px;'>Welcome! Browse products below</div>";
         }
 
         function renderUI() {
@@ -416,6 +468,7 @@
             if (s.ShopName) {
                 document.getElementById('shop-name').innerText = s.ShopName;
                 document.getElementById('wel-text').innerText = s.ShopName;
+                document.title = s.ShopName;
             }
             if (s.Logo) {
                 document.getElementById('shop-logo').src = s.Logo;
@@ -453,12 +506,16 @@
                 showToast("Insufficient Stock!");
                 return;
             }
+            if (!isLoggedIn()) {
+                pendingActionAfterLogin = "checkout";
+                document.getElementById('auth-overlay').style.display = 'flex';
+                return;
+            }
             document.getElementById('sheet-product').style.display = 'none';
             document.getElementById('sheet-checkout').style.display = 'flex';
             document.getElementById('co-prod').innerText = selected.name;
             document.getElementById('co-qty').innerText = qty;
-            const totalAmt = selected.price * qty;
-            document.getElementById('co-total').innerText = "₹" + totalAmt;
+            document.getElementById('co-total').innerText = "₹" + (selected.price * qty);
             selectPay('COD');
         }
 
@@ -473,9 +530,106 @@
                 const totalAmt = selected.price * qty;
                 document.getElementById('display-upi-id').innerText = upiId;
                 document.getElementById('upi-deep-link').href = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=FIZONYX&am=${totalAmt}&cu=INR`;
+                if (!paymentInitiatedIst) {
+                    paymentInitiatedIst = getIstTimestamp();
+                    document.getElementById('ist-tracker-badge').innerText = "Session IST: " + paymentInitiatedIst;
+                }
             } else {
                 upiBox.style.display = 'none';
             }
+        }
+
+        function recordUpiInitiation() {
+            paymentInitiatedIst = getIstTimestamp();
+            document.getElementById('ist-tracker-badge').innerText = "Initiated IST: " + paymentInitiatedIst;
+        }
+
+        // =========================================================================
+        // CLIENT-SIDE CANVAS GRAYSCALE/CONTRAST + TESSERACT OCR + <100KB COMPRESSION
+        // =========================================================================
+        function processPaymentScreenshot(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const statusEl = document.getElementById('ocr-status');
+            const warnEl = document.getElementById('amt-warning');
+            statusEl.style.display = "block";
+            statusEl.style.background = "#e3f2fd";
+            statusEl.style.color = "#0d47a1";
+            statusEl.innerText = "Scanning screenshot (Grayscale OCR)...";
+            warnEl.style.display = "none";
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = async function() {
+                    // 1. Pre-process via HTML5 Canvas (Grayscale + High Contrast for OCR)
+                    const ocrCanvas = document.createElement("canvas");
+                    const scale = Math.min(1, 1000 / img.width);
+                    ocrCanvas.width = img.width * scale;
+                    ocrCanvas.height = img.height * scale;
+                    const ocrCtx = ocrCanvas.getContext("2d");
+                    ocrCtx.drawImage(img, 0, 0, ocrCanvas.width, ocrCanvas.height);
+
+                    const imgData = ocrCtx.getImageData(0, 0, ocrCanvas.width, ocrCanvas.height);
+                    const data = imgData.data;
+                    const contrast = 1.45;
+                    const intercept = 128 * (1 - contrast);
+                    for (let i = 0; i < data.length; i += 4) {
+                        const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                        const adj = Math.min(255, Math.max(0, gray * contrast + intercept));
+                        data[i] = data[i + 1] = data[i + 2] = adj;
+                    }
+                    ocrCtx.putImageData(imgData, 0, 0);
+
+                    // 2. Compress original screenshot to < 100KB for upload
+                    const compCanvas = document.createElement("canvas");
+                    const compScale = Math.min(1, 520 / img.width);
+                    compCanvas.width = img.width * compScale;
+                    compCanvas.height = img.height * compScale;
+                    const compCtx = compCanvas.getContext("2d");
+                    compCtx.drawImage(img, 0, 0, compCanvas.width, compCanvas.height);
+                    compressedScreenshotBase64 = compCanvas.toDataURL("image/jpeg", 0.55);
+
+                    // 3. Run Tesseract.js OCR Extraction
+                    try {
+                        if (typeof Tesseract === "undefined") {
+                            statusEl.innerText = "OCR engine loading. Please enter 12-digit UTR manually.";
+                            return;
+                        }
+                        const result = await Tesseract.recognize(ocrCanvas, "eng");
+                        const text = result.data.text || "";
+
+                        // Extract 12-digit UTR
+                        const utrMatch = text.match(/\b\d{12}\b/);
+                        if (utrMatch) {
+                            document.getElementById('co-utr').value = utrMatch[0];
+                            statusEl.style.background = "#d4edda";
+                            statusEl.style.color = "#155724";
+                            statusEl.innerText = "✅ UTR Auto-Detected: " + utrMatch[0];
+                        } else {
+                            statusEl.style.background = "#fff3cd";
+                            statusEl.style.color = "#856404";
+                            statusEl.innerText = "⚠️ Could not auto-read 12-digit UTR. Please type it below.";
+                        }
+
+                        // Extract Paid Amount & Validate against Order Total
+                        const expectedTotal = selected.price * qty;
+                        const amtMatches = [...text.matchAll(/(?:₹|Rs\.?|INR)\s*([0-9,]+(?:\.\d{1,2})?)/gi)];
+                        if (amtMatches.length > 0) {
+                            const extractedAmt = parseFloat(amtMatches[0][1].replace(/,/g, ""));
+                            if (!isNaN(extractedAmt) && Math.abs(extractedAmt - expectedTotal) >= 1) {
+                                warnEl.style.display = "block";
+                                warnEl.innerText = `⚠️ Amount Mismatch Alert: Screenshot shows ₹${extractedAmt}, but Order Total is ₹${expectedTotal}!`;
+                            }
+                        }
+                    } catch (err) {
+                        statusEl.innerText = "OCR failed. Enter 12-digit UTR manually.";
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
         }
 
         async function placeOrder() {
@@ -488,14 +642,18 @@
                 showToast("Please fill Name, Phone & Address");
                 return;
             }
-            if (payMethod === 'UPI' && utr && utr.length < 10) {
-                showToast("Please enter a valid 12-digit UTR number");
-                return;
+            if (payMethod === 'UPI') {
+                if (!/^\d{12}$/.test(utr)) {
+                    showToast("Please enter a valid 12-digit UTR number");
+                    return;
+                }
             }
 
             const b = document.getElementById('btn-confirm');
             b.disabled = true;
-            b.innerText = "Securing Order...";
+            b.innerText = "Verifying & Securing Order...";
+
+            const submittedIst = getIstTimestamp();
 
             const r = await api({
                 action: "placeOrder",
@@ -505,7 +663,10 @@
                 phone: phone,
                 addr: addr,
                 paymentMethod: payMethod,
-                utr: payMethod === 'UPI' ? utr : ""
+                utr: payMethod === 'UPI' ? utr : "",
+                screenshot_base64: payMethod === 'UPI' ? compressedScreenshotBase64 : "",
+                payment_initiated_at_ist: payMethod === 'UPI' ? (paymentInitiatedIst || submittedIst) : "",
+                utr_submitted_at_ist: payMethod === 'UPI' ? submittedIst : ""
             });
 
             b.disabled = false;
@@ -521,7 +682,11 @@
                 renderGrid(products);
                 document.getElementById('sheet-checkout').style.display = 'none';
                 document.getElementById('co-utr').value = "";
-                showToast(`Order #${r.orderId} Confirmed! 🎉`);
+                compressedScreenshotBase64 = "";
+                paymentInitiatedIst = "";
+                const verifyText = r.server_verified === 1 ? "Server Verified ✅" : "Pending SMS & Admin Verification";
+                showToast(`Order #${r.orderId} Placed (${verifyText})!`);
+                switchView('orders');
                 loadMyOrders(true);
             } else {
                 showToast(r.msg || "Order failed");
@@ -529,6 +694,11 @@
         }
 
         function switchView(v, el) {
+            if (v === 'orders' && !isLoggedIn()) {
+                pendingActionAfterLogin = "orders";
+                document.getElementById('auth-overlay').style.display = 'flex';
+                return;
+            }
             document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
             document.getElementById('view-' + v).classList.add('active');
             if (el) {
@@ -540,49 +710,34 @@
                 renderGrid(w, 'wish-grid');
             }
             if (v === 'orders') {
-                loadMyOrders(false);
+                loadMyOrders(true);
             }
         }
 
         async function loadMyOrders(force) {
+            if (!isLoggedIn()) return;
             const listEl = document.getElementById('order-list');
-            if (!force && window.myOrdersHTML) {
-                listEl.innerHTML = window.myOrdersHTML;
-                return;
-            }
             const r = await api({ action: "getMyOrders" });
             if (r.status === "success") {
                 let h = "";
                 r.data.forEach(o => {
-                    const needsUtr = o.payment_method === 'UPI' && o.payment_status === 'Awaiting UPI';
+                    let payBadge = "COD";
+                    if (o.payment_method === "UPI") {
+                        if (o.admin_verified === 1) payBadge = "UPI Verified ✅";
+                        else if (o.server_verified === 1) payBadge = "Server SMS Verified ✅";
+                        else payBadge = "Verifying Payment ⏳";
+                    }
                     h += `<div style="background:white; padding:15px; border-radius:14px; margin-bottom:12px; border:1px solid #eee; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
                             <b>#${esc(o.id)}</b>
                             <span style="font-size:11px; font-weight:bold; background:${o.status === 'Pending' ? '#fff3cd' : '#d4edda'}; color:${o.status === 'Pending' ? '#856404' : '#155724'}; padding:4px 8px; border-radius:6px;">${esc(o.status)}</span>
                         </div>
                         <div style="margin:6px 0; font-size:14px; font-weight:600;">${esc(o.prod)} (x${esc(o.qty)}) — ₹${esc(o.total)}</div>
-                        <div style="font-size:12px; color:#666;">Payment: <b>${esc(o.payment_method)}</b> (${esc(o.payment_status)})</div>
+                        <div style="font-size:12px; color:#666;">Payment: <b>${esc(payBadge)}</b></div>
                         <div style="font-size:11px; color:#999; margin-top:4px;">${esc(o.date)}</div>
-                        ${needsUtr ? `<div style="margin-top:10px; display:flex; gap:6px;">
-                            <input id="utr-${esc(o.id)}" class="inp" style="margin:0; padding:8px; font-size:12px;" placeholder="Enter 12-digit UTR">
-                            <button onclick="submitOrderUtr('${esc(o.id)}')" style="background:var(--primary); color:white; border:none; border-radius:10px; padding:0 12px; font-size:12px; font-weight:600;">Verify</button>
-                        </div>` : ''}
                     </div>`;
                 });
-                window.myOrdersHTML = h || "<p style='color:#888; text-align:center;'>No Orders Yet</p>";
-                listEl.innerHTML = window.myOrdersHTML;
-            }
-        }
-
-        async function submitOrderUtr(orderId) {
-            const utrVal = document.getElementById('utr-' + orderId).value.trim();
-            if (!utrVal || utrVal.length < 10) return showToast("Enter valid 12-digit UTR");
-            const r = await api({ action: "submitUTR", orderId, utr: utrVal });
-            if (r.status === "success") {
-                showToast("UTR Submitted for Verification!");
-                loadMyOrders(true);
-            } else {
-                showToast(r.msg || "Failed");
+                listEl.innerHTML = h || "<p style='color:#888; text-align:center;'>No Orders Yet</p>";
             }
         }
 
@@ -600,7 +755,8 @@
                 const json = await res.json();
                 if (json.status === "unauthorized") {
                     localStorage.removeItem("fizToken");
-                    location.reload();
+                    localStorage.removeItem("fizUser");
+                    updateNavAuthUI();
                 }
                 return json;
             } catch (e) {
@@ -608,9 +764,28 @@
             }
         }
 
+        function closeAuthModal() {
+            document.getElementById('auth-overlay').style.display = 'none';
+        }
+
         function toggleAuth(m) {
             document.getElementById('login-box').style.display = m === 'login' ? 'block' : 'none';
             document.getElementById('reg-box').style.display = m === 'reg' ? 'block' : 'none';
+        }
+
+        function handleAccountNav() {
+            if (isLoggedIn()) {
+                if (confirm("Are you sure you want to logout?")) {
+                    localStorage.removeItem("fizToken");
+                    localStorage.removeItem("fizUser");
+                    updateNavAuthUI();
+                    switchView('home');
+                    showToast("Logged out");
+                }
+            } else {
+                pendingActionAfterLogin = null;
+                document.getElementById('auth-overlay').style.display = 'flex';
+            }
         }
 
         async function handleLogin() {
@@ -641,7 +816,7 @@
                 b.disabled = false;
                 if (r.status === "success") {
                     saveSession(r.token, r.user);
-                    location.reload();
+                    onAuthSuccess();
                 } else {
                     showToast(r.msg || "Invalid OTP");
                 }
@@ -679,17 +854,10 @@
                 b.disabled = false;
                 if (r.status === "success") {
                     saveSession(r.token, r.user);
-                    location.reload();
+                    onAuthSuccess();
                 } else {
                     showToast(r.msg || "Registration failed");
                 }
-            }
-        }
-
-        function logoutConf() {
-            if (confirm("Are you sure you want to logout?")) {
-                localStorage.clear();
-                location.reload();
             }
         }
 
