@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>FIZ-ONYX Admin Console</title>
+    <title>FIZ-ONYX Hybrid Admin</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -19,7 +19,6 @@
         }
         #toast.show { visibility: visible; }
 
-        /* LOGIN SCREEN */
         #admin-login { position: fixed; inset: 0; background: var(--dark); display: flex; justify-content: center; align-items: center; padding: 20px; z-index: 5000; }
         .login-box { background: var(--card); width: 100%; max-width: 350px; padding: 30px; border-radius: 22px; text-align: center; border: 1px solid #2d323e; }
         .inp { width: 100%; padding: 12px 14px; background: #14161b; border: 1px solid #323846; color: #fff; border-radius: 12px; margin-bottom: 12px; font-family: inherit; font-size: 14px; outline: none; }
@@ -27,7 +26,6 @@
         .btn { width: 100%; padding: 13px; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-weight: 600; font-size: 15px; cursor: pointer; }
         .btn:disabled { opacity: 0.6; }
 
-        /* HEADER & TABS */
         .topbar { background: var(--card); padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2a2f3a; position: sticky; top: 0; z-index: 100; }
         .tabs { display: flex; background: var(--card); padding: 8px; gap: 6px; border-bottom: 1px solid #2a2f3a; overflow-x: auto; }
         .tab { flex: 1; text-align: center; padding: 10px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
@@ -45,45 +43,61 @@
         .btn-sm { padding: 7px 11px; border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; color: #fff; }
 
         .order-card { background: var(--card); border-radius: 16px; padding: 15px; margin-bottom: 14px; border: 1px solid #2a2f3a; }
-        .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+        .v-badge { display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; }
+        .v-ok { background: #1b4332; color: #74c69d; border: 1px solid #2d6a4f; }
+        .v-warn { background: #4a3500; color: #ffd166; border: 1px solid #7f5a00; }
+        .ss-thumb { width: 70px; height: 70px; object-fit: cover; border-radius: 10px; border: 2px solid var(--primary); cursor: pointer; }
+
+        #img-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: none; justify-content: center; align-items: center; z-index: 8000; padding: 20px; }
+        #img-modal img { max-width: 100%; max-height: 85vh; border-radius: 14px; }
     </style>
 </head>
 <body>
 
     <div id="toast">Saved</div>
 
-    <!-- ADMIN LOGIN -->
+    <div id="img-modal" onclick="this.style.display='none'">
+        <img id="modal-full-img" src="">
+    </div>
+
     <div id="admin-login">
         <div class="login-box">
             <i class="fa fa-shield-alt" style="font-size:38px; color:var(--primary); margin-bottom:12px;"></i>
-            <h2 style="margin:0 0 6px;">FIZ-ONYX Admin</h2>
+            <h2 style="margin:0 0 6px;">FIZ-ONYX Hybrid Admin</h2>
             <p style="font-size:12px; color:var(--muted); margin-bottom:20px;">Enter Master Admin Password</p>
             <input type="password" id="adm-pass" class="inp" placeholder="Admin Secret Password">
             <button class="btn" id="login-btn" onclick="adminLogin()">Unlock Dashboard</button>
         </div>
     </div>
 
-    <!-- ADMIN WORKSPACE -->
     <div id="admin-app" style="display:none;">
         <div class="topbar">
-            <div style="font-weight:700; font-size:17px;"><span style="color:var(--primary);">FIZ-ONYX</span> Admin</div>
+            <div style="font-weight:700; font-size:17px;"><span style="color:var(--primary);">FIZ-ONYX</span> Hybrid Admin</div>
             <button onclick="logoutAdmin()" style="background:#2b303c; color:#fff; border:none; padding:7px 12px; border-radius:8px; font-size:12px; cursor:pointer;"><i class="fa fa-sign-out-alt"></i> Exit</button>
         </div>
 
         <div class="tabs">
-            <div class="tab active" onclick="switchTab('add', this)"><i class="fa fa-plus-circle"></i> Add Product</div>
-            <div class="tab" onclick="switchTab('manage', this)"><i class="fa fa-boxes"></i> Products</div>
-            <div class="tab" onclick="switchTab('orders', this)"><i class="fa fa-shopping-bag"></i> Orders</div>
+            <div class="tab active" onclick="switchTab('orders', this)"><i class="fa fa-check-double"></i> Orders & Verify</div>
+            <div class="tab" onclick="switchTab('add', this)"><i class="fa fa-plus-circle"></i> Add Product</div>
+            <div class="tab" onclick="switchTab('manage', this)"><i class="fa fa-boxes"></i> Inventory</div>
             <div class="tab" onclick="switchTab('settings', this)"><i class="fa fa-cog"></i> Store</div>
         </div>
 
-        <!-- TAB 1: ADD PRODUCT -->
-        <div id="tab-add" class="section active">
+        <!-- TAB 1: DOUBLE-CHECK ORDERS WORKFLOW (OLDEST TO NEWEST) -->
+        <div id="tab-orders" class="section active">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="margin:0; font-size:16px;">Orders (Oldest First)</h3>
+                <button class="btn-sm" style="background:#2b303c;" onclick="loadOrders()"><i class="fa fa-sync"></i> Refresh</button>
+            </div>
+            <div id="admin-order-list">Loading...</div>
+        </div>
+
+        <!-- TAB 2: ADD PRODUCT -->
+        <div id="tab-add" class="section">
             <div class="panel-card">
                 <h3 style="margin-top:0; font-size:16px;">Add New Product</h3>
-                
                 <label class="lbl">Product Name *</label>
-                <input id="p-name" class="inp" placeholder="e.g., Wireless Gaming Earbuds">
+                <input id="p-name" class="inp" placeholder="e.g., Wireless Earbuds">
 
                 <div style="display:flex; gap:10px;">
                     <div style="flex:1;">
@@ -107,39 +121,30 @@
                     </div>
                 </div>
 
-                <label class="lbl">Product Photo (Pick from Phone Gallery OR Paste URL) *</label>
+                <label class="lbl">Product Photo (Auto-Uploads to ImgBB if configured) *</label>
                 <input type="file" id="p-file" accept="image/*" class="inp" style="padding:9px;" onchange="compressImage(this)">
                 <input id="p-img" class="inp" placeholder="Or paste direct image URL (https://...)">
                 <img id="img-preview" style="display:none; width:100px; height:100px; object-fit:contain; background:#fff; border-radius:10px; margin-bottom:12px; padding:4px;">
 
                 <label class="lbl">Description</label>
-                <textarea id="p-desc" class="inp" rows="2" placeholder="Key features, warranty, specs..."></textarea>
+                <textarea id="p-desc" class="inp" rows="2" placeholder="Product specs..."></textarea>
 
                 <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:16px; cursor:pointer;">
                     <input type="checkbox" id="p-prom" style="width:18px; height:18px; accent-color:var(--primary);">
-                    Show in Top Deals Banner (Featured)
+                    Show in Top Deals Banner
                 </label>
 
                 <button class="btn" id="btn-add-prod" onclick="addProduct()">Publish Product Live</button>
             </div>
         </div>
 
-        <!-- TAB 2: MANAGE / DELETE PRODUCTS -->
+        <!-- TAB 3: INVENTORY -->
         <div id="tab-manage" class="section">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                 <h3 style="margin:0; font-size:16px;">Inventory (<span id="prod-count">0</span>)</h3>
                 <button class="btn-sm" style="background:#2b303c;" onclick="loadProducts()"><i class="fa fa-sync"></i> Refresh</button>
             </div>
             <div id="admin-prod-list">Loading...</div>
-        </div>
-
-        <!-- TAB 3: ORDERS & UTR VERIFICATION -->
-        <div id="tab-orders" class="section">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <h3 style="margin:0; font-size:16px;">Customer Orders</h3>
-                <button class="btn-sm" style="background:#2b303c;" onclick="loadOrders()"><i class="fa fa-sync"></i> Refresh</button>
-            </div>
-            <div id="admin-order-list">Loading...</div>
         </div>
 
         <!-- TAB 4: STORE SETTINGS -->
@@ -152,7 +157,7 @@
                 <label class="lbl">Brand Theme Color</label>
                 <input type="color" id="s-color" class="inp" style="height:45px; padding:4px;" value="#FF6600">
 
-                <label class="lbl">Merchant UPI ID (For Customer Payments)</label>
+                <label class="lbl">Merchant UPI ID</label>
                 <input id="s-upi" class="inp" placeholder="yourname@okaxis">
 
                 <label class="lbl">Store Logo URL</label>
@@ -177,12 +182,17 @@
             return String(str || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
         }
 
+        function viewScreenshot(src) {
+            document.getElementById("modal-full-img").src = src;
+            document.getElementById("img-modal").style.display = "flex";
+        }
+
         window.onload = function() {
             if (localStorage.getItem("fizAdminToken")) {
                 document.getElementById("admin-login").style.display = "none";
                 document.getElementById("admin-app").style.display = "block";
-                loadProducts();
                 loadOrders();
+                loadProducts();
                 loadSettings();
             }
         };
@@ -235,7 +245,6 @@
             document.getElementById("tab-" + tab).classList.add("active");
         }
 
-        // Compress phone gallery image to fast WebP/JPEG data URL
         function compressImage(input) {
             const file = input.files[0];
             if (!file) return;
@@ -287,7 +296,7 @@
             btn.innerText = "Publish Product Live";
 
             if (r.status === "success") {
-                showToast("Product Published Live! 🎉");
+                showToast("Product Published Live!");
                 document.getElementById("p-name").value = "";
                 document.getElementById("p-price").value = "";
                 document.getElementById("p-mrp").value = "";
@@ -296,7 +305,7 @@
                 document.getElementById("img-preview").style.display = "none";
                 loadProducts();
             } else {
-                showToast(r.msg || "Failed to add product");
+                showToast(r.msg || "Failed");
             }
         }
 
@@ -356,35 +365,45 @@
             if (r.status === "success") {
                 let h = "";
                 r.data.forEach(o => {
+                    const isUpi = o.payment_method === "UPI";
+                    const srvBadge = o.server_verified === 1
+                        ? `<span class="v-badge v-ok">Server Verified ✅</span>`
+                        : `<span class="v-badge v-warn">Pending SMS ⚠️</span>`;
+                    const admBadge = o.admin_verified === 1
+                        ? `<span class="v-badge v-ok">Admin Confirmed ✅</span>`
+                        : ``;
+
                     h += `<div class="order-card">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                            <b style="color:var(--primary);">#${esc(o.id)}</b>
+                            <b style="color:var(--primary);">#${esc(o.id)} (${esc(o.payment_method)})</b>
                             <span style="font-size:11px; color:var(--muted);">${esc(o.created_at)}</span>
                         </div>
-                        <div style="font-size:14px; font-weight:600;">${esc(o.product_name)} (x${esc(o.qty)}) — ₹${esc(o.total)}</div>
-                        <div style="font-size:12px; color:#ccc; margin:6px 0; line-height:1.5;">
+                        <div style="font-size:14px; font-weight:600; margin-bottom:6px;">${esc(o.product_name)} (x${esc(o.qty)}) — ₹${esc(o.total)}</div>
+                        
+                        ${isUpi ? `<div style="display:flex; justify-content:space-between; align-items:center; background:#14161b; padding:10px; border-radius:12px; margin-bottom:8px;">
+                            <div style="font-size:12px; line-height:1.5;">
+                                UTR: <b style="color:#fff; letter-spacing:0.5px;">${esc(o.utr_number || 'N/A')}</b><br>
+                                Init IST: <span style="color:var(--muted);">${esc(o.payment_initiated_at_ist || '-')}</span><br>
+                                Subm IST: <span style="color:var(--muted);">${esc(o.utr_submitted_at_ist || '-')}</span><br>
+                                <div style="margin-top:4px;">${srvBadge} ${admBadge}</div>
+                            </div>
+                            ${o.screenshot_url ? `<img src="${esc(o.screenshot_url)}" class="ss-thumb" onclick="viewScreenshot('${esc(o.screenshot_url)}')" title="Tap to inspect screenshot">` : '<span style="font-size:11px; color:var(--muted);">No Screenshot</span>'}
+                        </div>` : ''}
+
+                        <div style="font-size:12px; color:#ccc; margin:6px 0 10px; line-height:1.5;">
                             <i class="fa fa-user"></i> ${esc(o.customer_name)} | <a href="tel:${esc(o.phone)}" style="color:#4da3ff;">${esc(o.phone)}</a><br>
                             <i class="fa fa-map-marker-alt"></i> ${esc(o.address)}
                         </div>
-                        <div style="background:#14161b; padding:8px 10px; border-radius:10px; font-size:12px; margin-bottom:10px;">
-                            Method: <b>${esc(o.payment_method)}</b> | Status: <b>${esc(o.payment_status)}</b>
-                            ${o.utr_number ? `<br>UTR: <b style="color:#28a745;">${esc(o.utr_number)}</b>` : ''}
-                        </div>
+
                         <div style="display:flex; gap:8px;">
                             <select id="ost-${esc(o.id)}" class="inp" style="margin:0; padding:8px; font-size:12px;">
                                 <option value="Pending" ${o.status==='Pending'?'selected':''}>Pending</option>
                                 <option value="Confirmed" ${o.status==='Confirmed'?'selected':''}>Confirmed</option>
                                 <option value="Shipped" ${o.status==='Shipped'?'selected':''}>Shipped</option>
                                 <option value="Delivered" ${o.status==='Delivered'?'selected':''}>Delivered</option>
-                                <option value="Cancelled" ${o.status==='Cancelled'?'selected':''}>Cancelled</option>
+                                <option value="Cancelled" ${o.status==='Cancelled'?'selected':''}>Cancelled (Auto-Restock)</option>
                             </select>
-                            <select id="pst-${esc(o.id)}" class="inp" style="margin:0; padding:8px; font-size:12px;">
-                                <option value="COD" ${o.payment_status==='COD'?'selected':''}>COD</option>
-                                <option value="Awaiting UPI" ${o.payment_status==='Awaiting UPI'?'selected':''}>Awaiting UPI</option>
-                                <option value="UTR Submitted (Verifying)" ${o.payment_status==='UTR Submitted (Verifying)'?'selected':''}>UTR Verifying</option>
-                                <option value="Paid (Verified)" ${o.payment_status==='Paid (Verified)'?'selected':''}>Paid (Verified)</option>
-                            </select>
-                            <button class="btn-sm" style="background:var(--primary); padding:0 14px;" onclick="updateOrder('${esc(o.id)}')">Save</button>
+                            <button class="btn-sm" style="background:var(--success); padding:0 14px; white-space:nowrap;" onclick="finalConfirm('${esc(o.id)}')">Final Confirm ✅</button>
                         </div>
                     </div>`;
                 });
@@ -392,12 +411,22 @@
             }
         }
 
-        async function updateOrder(orderId) {
+        async function finalConfirm(orderId) {
             const status = document.getElementById("ost-" + orderId).value;
-            const paymentStatus = document.getElementById("pst-" + orderId).value;
-            const r = await api({ action: "admin_updateOrder", orderId, status, paymentStatus });
-            if (r.status === "success") showToast("Order Updated!");
-            else showToast(r.msg || "Update failed");
+            const newStatus = status === "Pending" ? "Confirmed" : status;
+            const r = await api({
+                action: "admin_finalConfirmOrder",
+                orderId,
+                status: newStatus,
+                adminVerified: newStatus === "Cancelled" ? 0 : 1
+            });
+            if (r.status === "success") {
+                showToast("Final Confirmation Saved!");
+                loadOrders();
+                loadProducts();
+            } else {
+                showToast(r.msg || "Update failed");
+            }
         }
 
         async function loadSettings() {
