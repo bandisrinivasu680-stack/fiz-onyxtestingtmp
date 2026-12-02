@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" async></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>
     <style>
         :root { --primary: #FF6600; --bg: #F2F4F8; --text: #1A1A1A; --white: #FFFFFF; --success: #28a745; --danger: #dc3545; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -92,7 +93,14 @@
         .pay-opt { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1.5px solid #e0e0e0; border-radius: 12px; margin-bottom: 10px; cursor: pointer; font-size: 13.5px; font-weight: 600; }
         .pay-opt.selected { border-color: var(--primary); background: #fff7f2; color: var(--primary); }
         #upi-box { display: none; background: #f8f9fa; border: 1.5px dashed var(--primary); border-radius: 14px; padding: 14px; margin-bottom: 14px; text-align: center; }
-        .btn-upi { display: inline-block; width: 100%; padding: 12px; background: #1a73e8; color: white; text-decoration: none; border-radius: 10px; font-weight: 600; font-size: 14px; margin-bottom: 10px; }
+        
+        .qr-frame { background: #fff; padding: 12px; border-radius: 14px; display: inline-block; border: 1px solid #e5e5e5; box-shadow: 0 3px 10px rgba(0,0,0,0.05); margin: 6px 0 10px; }
+        #upi-qr-canvas img, #upi-qr-canvas canvas { display: block; margin: 0 auto; border-radius: 6px; }
+        .upi-actions { display: flex; gap: 8px; margin-bottom: 10px; }
+        .btn-upi { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 8px; background: #1a73e8; color: white; text-decoration: none; border-radius: 10px; font-weight: 600; font-size: 12.5px; border: none; cursor: pointer; }
+        .btn-qr-dl { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 8px; background: #111; color: white; border-radius: 10px; font-weight: 600; font-size: 12.5px; border: none; cursor: pointer; }
+        .upi-id-pill { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #ddd; padding: 5px 12px; border-radius: 20px; font-size: 11.5px; color: #444; margin-bottom: 10px; cursor: pointer; }
+
         .ocr-status { font-size: 12px; font-weight: 600; margin: 8px 0; padding: 8px; border-radius: 8px; display: none; }
         .amt-warn { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 600; margin-bottom: 10px; display: none; }
 
@@ -216,7 +224,7 @@
         </div>
     </div>
     
-    <!-- HYBRID CHECKOUT SHEET (COD + CLIENT-SIDE OCR & IST DOUBLE-VERIFICATION) -->
+    <!-- HYBRID CHECKOUT SHEET (COD + DYNAMIC QR + DIRECT UPI APP + CLIENT-SIDE OCR & IST DOUBLE-VERIFICATION) -->
     <div id="sheet-checkout" class="modal-overlay" onclick="closeSheet(event, 'sheet-checkout')">
         <div class="sheet">
             <h3 style="margin-top:0;">Secure Checkout</h3>
@@ -234,15 +242,29 @@
                 <i class="fa fa-money-bill-wave"></i> Cash on Delivery (COD)
             </div>
             <div class="pay-opt" id="opt-upi" onclick="selectPay('UPI')">
-                <i class="fa fa-qrcode"></i> Pay via UPI (Instant OCR Auto-Verify)
+                <i class="fa fa-qrcode"></i> Pay via UPI (QR / App + Auto-Verify)
             </div>
 
             <div id="upi-box">
-                <p style="font-size:12px; color:#555; margin:0 0 8px;">1. Tap below to pay exact amount via any UPI app:</p>
-                <a id="upi-deep-link" href="#" onclick="recordUpiInitiation()" class="btn-upi"><i class="fa fa-bolt"></i> Pay Now via UPI App</a>
-                <div style="font-size:11px; color:#666; margin-bottom:10px;">UPI ID: <b id="display-upi-id">loading...</b></div>
+                <p style="font-size:12px; color:#555; margin:0 0 4px; font-weight:600;">1. Scan QR, Download QR, or Open UPI App:</p>
+                
+                <div class="qr-frame">
+                    <div id="upi-qr-canvas"></div>
+                    <div style="font-size:11px; font-weight:700; color:#111; margin-top:6px;">Pay Exact: <span id="qr-amt-label" style="color:var(--primary);"></span></div>
+                </div>
 
-                <p style="font-size:12px; color:#555; margin:0 0 6px; text-align:left; font-weight:600;">2. Upload Payment Screenshot (Auto-reads UTR & Amount):</p>
+                <div>
+                    <span class="upi-id-pill" onclick="copyUpiId()" title="Tap to copy UPI ID">
+                        UPI ID: <b id="display-upi-id">loading...</b> <i class="fa fa-copy" style="color:var(--primary);"></i>
+                    </span>
+                </div>
+
+                <div class="upi-actions">
+                    <button type="button" onclick="downloadQrCode()" class="btn-qr-dl"><i class="fa fa-download"></i> Download QR</button>
+                    <a id="upi-deep-link" href="#" onclick="recordUpiInitiation()" class="btn-upi"><i class="fa fa-bolt"></i> Pay in App</a>
+                </div>
+
+                <p style="font-size:12px; color:#555; margin:6px 0 6px; text-align:left; font-weight:600;">2. Upload Payment Screenshot (Auto-reads UTR & Amount):</p>
                 <input type="file" id="upi-screenshot" accept="image/*" class="inp" style="background:#fff; padding:8px;" onchange="processPaymentScreenshot(this)">
                 
                 <div id="ocr-status" class="ocr-status"></div>
@@ -519,6 +541,74 @@
             selectPay('COD');
         }
 
+        function generateDynamicUpiQr(upiUri) {
+            const qrContainer = document.getElementById('upi-qr-canvas');
+            qrContainer.innerHTML = "";
+            if (typeof QRCode !== "undefined") {
+                new QRCode(qrContainer, {
+                    text: upiUri,
+                    width: 165,
+                    height: 165,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } else {
+                const fallbackImg = document.createElement("img");
+                fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=165x165&data=${encodeURIComponent(upiUri)}`;
+                fallbackImg.width = 165;
+                fallbackImg.height = 165;
+                fallbackImg.crossOrigin = "anonymous";
+                qrContainer.appendChild(fallbackImg);
+            }
+        }
+
+        function downloadQrCode() {
+            recordUpiInitiation();
+            const qrContainer = document.getElementById('upi-qr-canvas');
+            const canvas = qrContainer.querySelector('canvas');
+            const img = qrContainer.querySelector('img');
+            const shopTitle = (storeSettings.ShopName || "FIZONYX").replace(/\s+/g, "_");
+            const totalAmt = selected ? (selected.price * qty) : 0;
+            const fileName = `${shopTitle}_Pay_${totalAmt}INR.png`;
+
+            if (canvas) {
+                const exportCanvas = document.createElement("canvas");
+                exportCanvas.width = canvas.width + 40;
+                exportCanvas.height = canvas.height + 65;
+                const ctx = exportCanvas.getContext("2d");
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+                ctx.drawImage(canvas, 20, 15);
+                ctx.fillStyle = "#111111";
+                ctx.font = "bold 14px sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(`Pay ₹${totalAmt} to ${storeSettings.ShopName || "FIZ-ONYX"}`, exportCanvas.width / 2, canvas.height + 42);
+
+                const link = document.createElement("a");
+                link.download = fileName;
+                link.href = exportCanvas.toDataURL("image/png");
+                link.click();
+                showToast("QR Downloaded! Scan from Gallery in UPI App 📲");
+            } else if (img && img.src) {
+                const link = document.createElement("a");
+                link.download = fileName;
+                link.href = img.src;
+                link.target = "_blank";
+                link.click();
+                showToast("Opening QR to Save...");
+            }
+        }
+
+        function copyUpiId() {
+            const upiId = storeSettings.UpiId || "fizonyx@upi";
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(upiId).then(() => showToast("UPI ID Copied: " + upiId));
+            } else {
+                showToast("UPI ID: " + upiId);
+            }
+        }
+
         function selectPay(method) {
             payMethod = method;
             document.getElementById('opt-cod').classList.toggle('selected', method === 'COD');
@@ -527,9 +617,15 @@
             if (method === 'UPI') {
                 upiBox.style.display = 'block';
                 const upiId = storeSettings.UpiId || "fizonyx@upi";
+                const shopName = encodeURIComponent(storeSettings.ShopName || "FIZONYX");
                 const totalAmt = selected.price * qty;
+                const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${shopName}&am=${totalAmt}&cu=INR`;
+
                 document.getElementById('display-upi-id').innerText = upiId;
-                document.getElementById('upi-deep-link').href = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=FIZONYX&am=${totalAmt}&cu=INR`;
+                document.getElementById('qr-amt-label').innerText = "₹" + totalAmt;
+                document.getElementById('upi-deep-link').href = upiUri;
+                generateDynamicUpiQr(upiUri);
+
                 if (!paymentInitiatedIst) {
                     paymentInitiatedIst = getIstTimestamp();
                     document.getElementById('ist-tracker-badge').innerText = "Session IST: " + paymentInitiatedIst;
